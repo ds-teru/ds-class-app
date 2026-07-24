@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>英語動詞クイズアプリ</title>
+  <style>
+    :root {
+      --primary-color: #4a90e2;
+      --success-color: #2ecc71;
+      --error-color: #e74c3c;
+      --bg-color: #f4f7f6;
+      --card-bg: #ffffff;
+    }
+
+    body {
+      font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif;
+      background-color: var(--bg-color);
+      color: #333;
+      margin: 0;
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .container {
+      background-color: var(--card-bg);
+      border-radius: 12px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+      width: 100%;
+      max-width: 600px;
+      padding: 30px;
+      box-sizing: border-box;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      text-align: center;
+      color: var(--primary-color);
+      margin-top: 0;
+      margin-bottom: 20px;
+    }
+
+    .screen {
+      display: none;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    /* ボタン共通 */
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 12px;
+      margin: 10px 0;
+      border: none;
+      border-radius: 6px;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background-color 0.2s, opacity 0.2s;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary { background-color: var(--primary-color); color: white; }
+    .btn-secondary { background-color: #7f8c8d; color: white; }
+    .btn-warning { background-color: #f39c12; color: white; }
+    .btn-danger { background-color: var(--error-color); color: white; }
+
+    /* クイズ画面 */
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      color: #666;
+      margin-bottom: 15px;
+      border-bottom: 1px solid #eee;
+      padding-bottom: 8px;
+    }
+
+    .question-box {
+      background-color: #f8f9fa;
+      border-left: 5px solid var(--primary-color);
+      padding: 15px;
+      margin-bottom: 20px;
+      border-radius: 0 8px 8px 0;
+    }
+
+    .japanese-text {
+      font-size: 1.1rem;
+      margin-bottom: 10px;
+      font-weight: bold;
+    }
+
+    .english-text {
+      font-size: 1.3rem;
+      letter-spacing: 0.5px;
+    }
+
+    .input-group {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .input-group input {
+      flex: 1;
+      padding: 12px;
+      font-size: 1.1rem;
+      border: 2px solid #ccc;
+      border-radius: 6px;
+      outline: none;
+    }
+
+    .input-group input:focus {
+      border-color: var(--primary-color);
+    }
+
+    .input-group .btn {
+      width: auto;
+      margin: 0;
+      padding: 0 20px;
+    }
+
+    .result-box {
+      margin-top: 20px;
+      padding: 15px;
+      border-radius: 6px;
+      display: none;
+    }
+
+    .result-box.correct {
+      background-color: #e8f8f5;
+      border: 1px solid var(--success-color);
+      color: #27ae60;
+    }
+
+    .result-box.incorrect {
+      background-color: #fdeaea;
+      border: 1px solid var(--error-color);
+      color: #c0392b;
+    }
+
+    .explanation-box {
+      margin-top: 10px;
+      font-size: 0.95rem;
+      color: #333;
+      line-height: 1.5;
+    }
+
+    .action-buttons {
+      margin-top: 20px;
+      display: flex;
+      gap: 10px;
+    }
+
+    .score-summary {
+      text-align: center;
+      font-size: 1.2rem;
+      margin: 20px 0;
+    }
+
+    .score-summary span {
+      font-size: 2rem;
+      font-weight: bold;
+      color: var(--primary-color);
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>動詞マスタークイズ</h1>
+
+  <!-- スタート画面 -->
+  <div id="start-screen" class="screen active">
+    <p>カッコに入る適切な動詞を入力してください。</p>
+    <button id="btn-start" class="btn btn-primary">最初から始める</button>
+    <button id="btn-resume" class="btn btn-warning" disabled>続きから始める</button>
+    <button id="btn-review" class="btn btn-secondary" disabled>間違えた問題にチャレンジ (0問)</button>
+    <button id="btn-reset" class="btn btn-danger">学習データの初期化 (リセット)</button>
+  </div>
+
+  <!-- クイズ画面 -->
+  <div id="quiz-screen" class="screen">
+    <div class="status-bar">
+      <span id="progress-text">問題 1 / 25</span>
+      <span id="score-text">正解数: 0</span>
+    </div>
+
+    <div class="question-box">
+      <div id="japanese-text" class="japanese-text">日本語文</div>
+      <div id="english-text" class="english-text">英文</div>
+    </div>
+
+    <div class="input-group">
+      <input type="text" id="answer-input" placeholder="動詞を入力..." autocomplete="off">
+      <button id="btn-submit" class="btn btn-primary">解答</button>
+    </div>
+
+    <div id="result-box" class="result-box">
+      <div id="result-title" style="font-weight: bold; font-size: 1.1rem;"></div>
+      <div id="correct-answer" style="margin-top: 5px;"></div>
+      <div id="explanation-box" class="explanation-box"></div>
+    </div>
+
+    <div class="action-buttons">
+      <button id="btn-next" class="btn btn-primary" style="display: none;">次の問題へ</button>
+      <button id="btn-quit" class="btn btn-secondary">途中で終了する</button>
+    </div>
+  </div>
+
+  <!-- 終了画面 -->
+  <div id="end-screen" class="screen">
+    <h2>お疲れ様でした！</h2>
+    <div class="score-summary">
+      正解率: <span id="final-score">0 / 0</span>
+    </div>
+    <p id="review-info" style="text-align: center; color: #666;"></p>
+    <button id="btn-to-title" class="btn btn-primary">タイトルに戻る</button>
+  </div>
+</div>
+
+<script>
+// ==========================================
+// 1. 問題データ (1?25問)
+// 26問目以降は末尾にカンマを入れて追加できます
+// ==========================================
+const quizData = [
+  { id: 1,  japanese: "私はとても幸せ（です）。", english: "I ( ) very happy.", answer: "am", explanation: "主語が I の現在形なので be動詞は am を使います。" },
+  { id: 2,  japanese: "彼は本を（持っています）。", english: "He ( ) a book.", answer: "has", explanation: "主語が3人称単数（He）なので have ではなく has になります。" },
+  { id: 3,  japanese: "私たちはサッカーが（好きです）。", english: "We ( ) soccer.", answer: "like", explanation: "「?が好き」は like を使います。" },
+  { id: 4,  japanese: "彼女は毎日ピアノを（演奏します）。", english: "She ( ) the piano every day.", answer: "plays", explanation: "主語が She（3人称単数）なので動詞の末尾に s がつき plays になります。" },
+  { id: 5,  japanese: "私は毎晩英語を（勉強します）。", english: "I ( ) English every night.", answer: "study", explanation: "「勉強する」は study です。" },
+  { id: 6,  japanese: "彼は公園を（走ります）。", english: "He ( ) in the park.", answer: "runs", explanation: "「走る」は run です。主語が He なので runs となります。" },
+  { id: 7,  japanese: "学校へ（行きましょう）。", english: "Let's ( ) to school.", answer: "go", explanation: "Let's の後ろは動詞の原形（go）が入ります。" },
+  { id: 8,  japanese: "こちらへ（来てください）。", english: "Please ( ) here.", answer: "come", explanation: "「来る」は come です。" },
+  { id: 9,  japanese: "私の母は朝食を（作ります）。", english: "My mother ( ) breakfast.", answer: "makes", explanation: "「作る」は make です。主語 My mother に合わせて makes となります。" },
+  { id: 10, japanese: "写真を（撮りましょう）。", english: "Let's ( ) a picture.", answer: "take", explanation: "「写真を撮る」は take a picture です。" },
+  { id: 11, japanese: "空に鳥が（見えます）。", english: "I ( ) a bird in the sky.", answer: "see", explanation: "「（自然と）見える・見る」は see を使います。" },
+  { id: 12, japanese: "あの看板を（見なさい）。", english: " ( ) at that sign.", answer: "Look", explanation: "視点を向けて「見る」は look at を使います。文頭なので大文字の Look です。" },
+  { id: 13, japanese: "私は彼の名前を（知っています）。", english: "I ( ) his name.", answer: "know", explanation: "「知っている」は know です。" },
+  { id: 14, japanese: "それは良い考えだと（思います）。", english: "I ( ) it is a good idea.", answer: "think", explanation: "「思う・考える」は think です。" },
+  { id: 15, japanese: "私は新しい服が（欲しいです）。", english: "I ( ) new clothes.", answer: "want", explanation: "「?が欲しい」は want を使います。" },
+  { id: 16, japanese: "彼女は英語を（話すことができます）。", english: "She can ( ) English.", answer: "speak", explanation: "言語を「話す」ときは speak を使います。助動詞 can の後ろは原形です。" },
+  { id: 17, japanese: "私と（話しましょう）。", english: " ( ) with me.", answer: "Talk", explanation: "人と「話す・会話する」は talk です。命令文なので大文字から始まります。" },
+  { id: 18, japanese: "手紙を（書きなさい）。", english: " ( ) a letter.", answer: "Write", explanation: "「書く」は write です。" },
+  { id: 19, japanese: "私は本を（読みます）。", english: "I ( ) a book.", answer: "read", explanation: "「読む」は read です。" },
+  { id: 20, japanese: "夕食を（食べましょう）。", english: "Let's ( ) dinner.", answer: "eat", explanation: "「食べる」は eat です（have も使われます）。" },
+  { id: 21, japanese: "水を（飲みなさい）。", english: " ( ) water.", answer: "Drink", explanation: "「飲む」は drink です。" },
+  { id: 22, japanese: "彼は新しい車を（買いました）。", english: "He ( ) a new car.", answer: "bought", explanation: "「買った」は buy の過去形 bought を使います。" },
+  { id: 23, japanese: "私にそのペンを（ください/与えて）。", english: " ( ) me the pen.", answer: "Give", explanation: "「与える・渡す」は give です。" },
+  { id: 24, japanese: "あなたを（手伝うことができます）。", english: "I can ( ) you.", answer: "help", explanation: "「手伝う・助ける」は help です。" },
+  { id: 25, japanese: "私は東京に（住んでいます）。", english: "I ( ) in Tokyo.", answer: "live", explanation: "「住む」は live です。" },
+// --- 26問目?50問目 追加データ ---
+  { id: 26, japanese: "パンを（買い）ます。", english: "I ( ) some bread.", answer: "buy", explanation: "「買う」は buy です。" },
+  { id: 27, japanese: "オンラインで服を（売って）います。", english: "I ( ) clothes online.", answer: "sell", explanation: "「売る」は sell です。" },
+  { id: 28, japanese: "お茶を（入れ）ます（作ります）。", english: "I ( ) tea.", answer: "make", explanation: "お茶を入れる・作るには make を使います。" },
+  { id: 29, japanese: "彼によくおもちゃを（壊され）ます（彼はよく壊します）。", english: "He often ( ) his toys.", answer: "breaks", explanation: "「壊す」は break です。主語が He なので breaks となります。" },
+  { id: 30, japanese: "彼を（知って）いますか？", english: "Do you ( ) him?", answer: "know", explanation: "「知っている・知り合いである」は know です。" },
+  { id: 31, japanese: "それは素晴らしいと（思い）ます。", english: "I ( ) it's great.", answer: "think", explanation: "自分の意見として「思う」は think を使います。" },
+  { id: 32, japanese: "彼が正しい（気がし）ます（推測します）。", english: "I ( ) he is right.", answer: "guess", explanation: "確信が低く「?のような気がする・推測する」は guess です。" },
+  { id: 33, japanese: "必要なものを（取り）ます。", english: "We ( ) what we need.", answer: "take", explanation: "「取る・手に取る」は take です。" },
+  { id: 34, japanese: "お菓子を（持って）いきます（持ってきます）。", english: "I ( ) some snacks.", answer: "bring", explanation: "相手のいる場所へ「持ってくる・持っていく」は bring です。" },
+  { id: 35, japanese: "昼食を（食べ）ましょう。", english: "Let's ( ) lunch.", answer: "eat", explanation: "「食べる」は eat です（have も可）。" },
+  { id: 36, japanese: "水をたくさん（飲んで）ください。", english: " ( ) a lot of water.", answer: "Drink", explanation: "「飲む」は drink です。文頭なので大文字の Drink になります。" },
+  { id: 37, japanese: "今夜は早く（眠る）必要があります。", english: "I need to ( ) early tonight.", answer: "sleep", explanation: "「眠っている状態」や「眠る」は sleep です。" },
+  { id: 38, japanese: "友達と1日を（過ごし）ました。", english: "I ( ) the day with friends.", answer: "spent", explanation: "時間やお金を「過ごす・費やす」は spend です。過去形なので spent になります。" },
+  { id: 39, japanese: "初めまして（お会いできて）光栄です。", english: "Nice to ( ) you.", answer: "meet", explanation: "初めて会う人には meet を使います。" },
+  { id: 40, japanese: "今日、虹を（見）ました。", english: "I ( ) a rainbow today.", answer: "saw", explanation: "「自然と目に入る・見る」は see を使います。過去形なので saw です。" },
+  { id: 41, japanese: "あの鳥を（見）てください。", english: " ( ) at that bird.", answer: "Look", explanation: "意識を向けて「見る」は look (at) です。" },
+  { id: 42, japanese: "映画を（見）ましょう。", english: "Let's ( ) a movie.", answer: "watch", explanation: "動きのあるものをじっと「見る・鑑賞する」は watch を使います。" },
+  { id: 43, japanese: "あなたは何と（言い）ましたか？", english: "What did you ( )?", answer: "say", explanation: "言葉を「発する・言う」は say です。did があるので原形を使います。" },
+  { id: 44, japanese: "彼女に真実を（伝え）ました。", english: "I ( ) her the truth.", answer: "told", explanation: "人に情報を「伝える・教える」は tell を使います。過去形なので told になります。" },
+  { id: 45, japanese: "日本語を（話せ）ますか？", english: "Can you ( ) Japanese?", answer: "speak", explanation: "言語を「話す」ときや一方的に話すときは speak です。" },
+  { id: 46, japanese: "それについて（話し）ましょう。", english: "Let's ( ) about it.", answer: "talk", explanation: "互いに「会話する・話し合う」は talk を使います。" },
+  { id: 47, japanese: "そのニュースを（聞き）ましたか？", english: "Did you ( ) the news?", answer: "hear", explanation: "自然に「聞こえる・耳に入る」は hear を使います。" },
+  { id: 48, japanese: "彼女は先生の話を注意深く（聞き）ます。", english: "She ( ) carefully to the teacher.", answer: "listens", explanation: "意識を向けて「聴く」は listen (to) です。主語が She なので listens です。" },
+  { id: 49, japanese: "質問してもいい（尋ねてもいい）ですか？", english: "Can I ( ) you a question?", answer: "ask", explanation: "「尋ねる・質問する」は ask です。" },
+  { id: 50, japanese: "私の質問に（答え）てください。", english: "Please ( ) my question.", answer: "answer", explanation: "「答える」は answer です。" },
+// --- 51問目?75問目 追加データ ---
+  { id: 51, japanese: "彼女は学校で数学を（教えて）います。", english: "She ( ) math at school.", answer: "teaches", explanation: "「（学問や技術を）教える」は teach です。主語が She なので teaches になります。" },
+  { id: 52, japanese: "水が（欲しい）です。", english: "I ( ) some water.", answer: "want", explanation: "「?が欲しい」は want です。" },
+  { id: 53, japanese: "これをご（使用）してもいいですか？", english: "Can I ( ) this?", answer: "use", explanation: "「使う・使用する」は use です。" },
+  { id: 54, japanese: "鍵を（見つけ）ましたか？", english: "Did you ( ) your keys?", answer: "find", explanation: "「見つける・発見する」は find です。" },
+  { id: 55, japanese: "私は銀行で（働いて）います。", english: "I ( ) at the bank.", answer: "work", explanation: "「働く・作業する」は work です。" },
+  { id: 56, japanese: "後であなたに（電話し）ます。", english: "I will ( ) you later.", answer: "call", explanation: "「呼ぶ・電話する」は call です。" },
+  { id: 57, japanese: "新しいことを（試そう）/やってみよう。", english: "Let's ( ) something new.", answer: "try", explanation: "「試す・挑戦する」は try です。" },
+  { id: 58, japanese: "もっと時間（が必要）です。", english: "I ( ) more time.", answer: "need", explanation: "「?を必要とする」は need です。" },
+  { id: 59, japanese: "今日は幸せな（気分）です。", english: "I ( ) happy today.", answer: "feel", explanation: "「?を感じる・気分である」は feel です。" },
+  { id: 60, japanese: "彼は医師に（なりました）。", english: "He ( ) a doctor.", answer: "became", explanation: "「?になる」は become です。過去形なので became になります。" },
+  { id: 61, japanese: "彼女はコーヒーに砂糖を（入れ）ます。", english: "She ( ) sugar in her coffee.", answer: "puts", explanation: "「置く・入れる」は put です。主語が She なので puts になります。" },
+  { id: 62, japanese: "好きな色を（選んで）ください。", english: " ( ) your favorite color.", answer: "Pick", explanation: "「選ぶ・拾い上げる」は pick です。文頭なので大文字の Pick になります。" },
+  { id: 63, japanese: "それに（触らないで）ください。熱いです。", english: "Don't ( ) that. It's hot.", answer: "touch", explanation: "「触る・接触する」は touch です。" },
+  { id: 64, japanese: "それはどういう（意味）ですか？", english: "What does that ( )?", answer: "mean", explanation: "「?を意味する」は mean です。" },
+  { id: 65, japanese: "（気にし）ないよ / かまわないよ。", english: "I don't ( ).", answer: "mind", explanation: "「気にする・嫌がる」は mind です。" },
+  { id: 66, japanese: "お手伝い（させて）ください。", english: " ( ) me help you.", answer: "Let", explanation: "「?させる・させてあげる」は let です。Let me ? で「私に?させて」になります。" },
+  { id: 67, japanese: "新しい仕事を（始め）ました。", english: "I ( ) a new job.", answer: "started", explanation: "「始める」は start です。過去形なので started になります。" },
+  { id: 68, japanese: "宿題を早く（終えました）。", english: "I ( ) my homework early.", answer: "finished", explanation: "「終える・仕上げる」は finish です。過去形なので finished になります。" },
+  { id: 69, japanese: "信号で車を（止め）ました。", english: "I ( ) the car at the light.", answer: "stopped", explanation: "「止める・停止する」は stop です。過去形なので stopped になります。" },
+  { id: 70, japanese: "あなたはとても幸せ（そうに見えます）。", english: "You ( ) very happy.", answer: "seem", explanation: "「?のように見える・思える」は seem です。" },
+  { id: 71, japanese: "手伝って（助けて）くれますか？", english: "Can you ( ) me?", answer: "help", explanation: "「助ける・手伝う」は help です。" },
+  { id: 72, japanese: "その会議で何が（起こり）ましたか？", english: "What ( ) at the meeting?", answer: "happened", explanation: "「（事件や出来事が）起こる」は happen です。過去形なので happened になります。" },
+  { id: 73, japanese: "その角を左に（曲がって）ください。", english: " ( ) left at the corner.", answer: "Turn", explanation: "「曲がる・回す」は turn です。文頭なので大文字の Turn です。" },
+  { id: 74, japanese: "道（をお見せします）/ 案内しますね。", english: "I will ( ) you the way.", answer: "show", explanation: "「見せる・示す」は show です。" },
+  { id: 75, japanese: "今日サッカーを（しよう）/ プレイしよう。", english: "Let's ( ) soccer today.", answer: "play", explanation: "スポーツなどを「する・遊ぶ」は play です。" },
+// --- 76問目?107問目 追加データ ---
+  { id: 76, japanese: "（歩いて）学校に行きます。", english: "I ( ) to school.", answer: "walk", explanation: "「歩く」は walk です。" },
+  { id: 77, japanese: "（走り）ましょう！", english: "Let's ( )!", answer: "run", explanation: "「走る」は run です。" },
+  { id: 78, japanese: "彼は速く（泳ぐ）ことができます。", english: "He can ( ) fast.", answer: "swim", explanation: "「泳ぐ」は swim です。" },
+  { id: 79, japanese: "ベッドの上で（跳ねないで）ください。", english: "Don't ( ) on the bed.", answer: "jump", explanation: "「跳ぶ・ジャンプする」は jump です。" },
+  { id: 80, japanese: "音楽に合わせて（踊り）ましょう。", english: "Let's ( ) to the music.", answer: "dance", explanation: "「踊る」は dance です。" },
+  { id: 81, japanese: "彼女はカラオケで（歌う）のが好きです。", english: "She likes to ( ) at karaoke.", answer: "sing", explanation: "「歌う」は sing です。" },
+  { id: 82, japanese: "ドアを（押して）開けてください。", english: " ( ) the door open.", answer: "Push", explanation: "「押す」は push です。文頭なので大文字の Push です。" },
+  { id: 83, japanese: "（引っ張って）開けてください。", english: " ( ) it open.", answer: "Pull", explanation: "「引く・引っ張る」は pull です。文頭なので大文字の Pull です。" },
+  { id: 84, japanese: "箱を（持って）もらえますか？", english: "Can you ( ) the box?", answer: "hold", explanation: "「（手に）持つ・保持する」は hold です。" },
+  { id: 85, japanese: "重いスーツケースを（運んで）います。", english: "I ( ) a heavy suitcase.", answer: "carry", explanation: "「（持ち運んで）運ぶ」は carry です。" },
+  { id: 86, japanese: "ここに（座り）ましょう。", english: "Let's ( ) here.", answer: "sit", explanation: "「座る」は sit です。" },
+  { id: 87, japanese: "（立ち上がって）名前を言ってください。", english: "Please ( ) up and say your name.", answer: "stand", explanation: "「立つ」は stand です。stand up で「立ち上がる」になります。" },
+  { id: 88, japanese: "ソファーで（横になり）たいです。", english: "I want to ( ) down on the sofa.", answer: "lie", explanation: "「横たわる・横になる」は lie です。lie down で「横になる」になります。" },
+  { id: 89, japanese: "階段から（落ち）そうになりました。", english: "I almost ( ) down the stairs.", answer: "fell", explanation: "「落ちる・転ぶ」は fall です。過去形なので fell になります。" },
+  { id: 90, japanese: "鳥が空を（飛んで）います。", english: "Birds ( ) in the sky.", answer: "fly", explanation: "「飛ぶ」は fly です。" },
+  { id: 91, japanese: "車を（運転）できますか？", english: "Can you ( ) a car?", answer: "drive", explanation: "「（車などを）運転する」は drive です。" },
+  { id: 92, japanese: "自転車に（乗り）方を学びました。", english: "I learned to ( ) a bicycle.", answer: "ride", explanation: "「（自転車や馬などに）乗る」は ride です。" },
+  { id: 93, japanese: "今朝、電車を（逃し）ました（乗り遅れました）。", english: "I ( ) the train this morning.", answer: "missed", explanation: "「逃す・乗り遅れる」は miss です。過去形なので missed になります。" },
+  { id: 94, japanese: "時間通りに（到着し）たいです。", english: "I want to ( ) on time.", answer: "arrive", explanation: "「到着する」は arrive です。" },
+  { id: 95, japanese: "電車は5分後に（出発し）ます。", english: "The train will ( ) in five minutes.", answer: "leave", explanation: "「出発する・去る」は leave です。" },
+  { id: 96, japanese: "どこで（払え）ばいいですか？", english: "Where should I ( )?", answer: "pay", explanation: "「支払う」は pay です。" },
+  { id: 97, japanese: "新しいドレスを（買いました）/ 購入しました。", english: "I ( ) a new dress.", answer: "purchased", explanation: "「購入する（buyの少しフォーマルな語）」は purchase です。過去形なので purchased になります。" },
+  { id: 98, japanese: "新しいジャケットを（試着し）てもいいですか？", english: "Can I ( ) on this jacket?", answer: "try", explanation: "「（服などを）試着する」は try (on) です。" },
+  { id: 99, japanese: "靴を（脱いで）ください。", english: " ( ) off your shoes.", answer: "Take", explanation: "「（服や靴を）脱ぐ」は take (off) です。文頭なので Take です。" },
+  { id: 100, japanese: "今日は暖かいコートを（着て）います。", english: "I ( ) a warm coat today.", answer: "wear", explanation: "「（身につけて）着ている」は wear です。" },
+  { id: 101, japanese: "手を（洗い）ましょう。", english: "Let's ( ) our hands.", answer: "wash", explanation: "「洗う」は wash です。" },
+  { id: 102, japanese: "部屋を（掃除し）ます。", english: "I will ( ) my room.", answer: "clean", explanation: "「掃除する・綺麗にする」は clean です。" },
+  { id: 103, japanese: "部屋を（片付け）ましょう。", english: "Let's ( ) up the room.", answer: "tidy", explanation: "「片付ける・整頓する」は tidy です。tidy up で「片付ける」になります。" },
+  { id: 104, japanese: "料理の後に皿を（拭き）ました。", english: "I ( ) the dishes after cooking.", answer: "wiped", explanation: "「拭く・拭き取る」は wipe です。過去形なので wiped になります。" },
+  { id: 105, japanese: "髪を（ブラッシングし）ます。", english: "I ( ) my hair.", answer: "brush", explanation: "「（ブラシで）みがく・とかす」は brush です。" },
+  { id: 106, japanese: "夜に歯を（みがき）ます。", english: "I ( ) my teeth at night.", answer: "brush", explanation: "「（歯を）みがく」も brush を使います。" },
+  { id: 107, japanese: "朝、顔を（洗い）ます。", english: "I ( ) my face in the morning.", answer: "wash", explanation: "「（顔などを）洗う」は wash です。" }
+];
+
+// ==========================================
+// 2. アプリの状態管理変数
+// ==========================================
+let currentQuestions = []; // 今回実行する問題リスト
+let currentIndex = 0;      // 現在の問題番号
+let score = 0;              // 正解数
+let wrongQuestionIds = [];  // 間違えた問題のIDリスト
+let isReviewMode = false;   // 復習モードかどうか
+
+// ストレージ保存用キー
+const STORAGE_KEY = 'verb_quiz_progress';
+
+// ==========================================
+// 3. 要素の取得
+// ==========================================
+const startScreen = document.getElementById('start-screen');
+const quizScreen = document.getElementById('quiz-screen');
+const endScreen = document.getElementById('end-screen');
+
+const btnStart = document.getElementById('btn-start');
+const btnResume = document.getElementById('btn-resume');
+const btnReview = document.getElementById('btn-review');
+const btnReset = document.getElementById('btn-reset');
+const btnSubmit = document.getElementById('btn-submit');
+const btnNext = document.getElementById('btn-next');
+const btnQuit = document.getElementById('btn-quit');
+const btnToTitle = document.getElementById('btn-to-title');
+
+const progressText = document.getElementById('progress-text');
+const scoreText = document.getElementById('score-text');
+const japaneseText = document.getElementById('japanese-text');
+const englishText = document.getElementById('english-text');
+const answerInput = document.getElementById('answer-input');
+
+const resultBox = document.getElementById('result-box');
+const resultTitle = document.getElementById('result-title');
+const correctAnswer = document.getElementById('correct-answer');
+const explanationBox = document.getElementById('explanation-box');
+
+// ==========================================
+// 4. イベントリスナーと初期処理
+// ==========================================
+window.addEventListener('DOMContentLoaded', () => {
+  updateTitleButtons();
+});
+
+// ボタンイベント設定
+btnStart.addEventListener('click', () => startNewGame(false));
+btnResume.addEventListener('click', resumeGame);
+btnReview.addEventListener('click', () => startNewGame(true));
+btnReset.addEventListener('click', resetAllData);
+btnSubmit.addEventListener('click', checkAnswer);
+btnNext.addEventListener('click', nextQuestion);
+btnQuit.addEventListener('click', quitGame);
+btnToTitle.addEventListener('click', showTitleScreen);
+
+// Enterキーでの回答送信
+answerInput.addEventListener('keypress', (e) => {
+  if (e.key === 'Enter' && !btnSubmit.disabled) {
+    checkAnswer();
+  }
+});
+
+// 配列をシャッフルする関数（ランダム表示用）
+function shuffleArray(array) {
+  const clone = [...array];
+  for (let i = clone.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [clone[i], clone[j]] = [clone[j], clone[i]];
+  }
+  return clone;
+}
+
+// 画面切り替え
+function showScreen(screen) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  screen.classList.add('active');
+}
+
+// タイトル画面のボタン状態更新
+function updateTitleButtons() {
+  const savedData = JSON.parse(localStorage.getItem(STORAGE_KEY));
+  
+  if (savedData && savedData.currentQuestions && savedData.currentIndex < savedData.currentQuestions.length) {
+    btnResume.disabled = false;
+  } else {
+    btnResume.disabled = true;
+  }
+
+  const savedWrong = savedData ? savedData.wrongQuestionIds || [] : [];
+  if (savedWrong.length > 0) {
+    btnReview.disabled = false;
+    btnReview.textContent = `間違えた問題にチャレンジ (${savedWrong.length}問)`;
+  } else {
+    btnReview.disabled = true;
+    btnReview.textContent = `間違えた問題にチャレンジ (0問)`;
+  }
+}
+
+// データリセット
+function resetAllData() {
+  if (confirm('これまで保存されたすべての進行状況と間違えた問題のデータが消去されます。本当によろしいですか？')) {
+    localStorage.removeItem(STORAGE_KEY);
+    wrongQuestionIds = [];
+    updateTitleButtons();
+    alert('データをリセットしました。');
+  }
+}
+
+// ゲーム開始（新規 / 復習）
+function startNewGame(review = false) {
+  isReviewMode = review;
+  currentIndex = 0;
+  score = 0;
+
+  if (review) {
+    const savedData = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    const wrongIds = savedData ? savedData.wrongQuestionIds || [] : [];
+    currentQuestions = quizData.filter(q => wrongIds.includes(q.id));
+    currentQuestions = shuffleArray(currentQuestions);
+  } else {
+    currentQuestions = shuffleArray(quizData);
+    // 新規スタート時も間違えた問題の記録は保持
+    const savedData = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    wrongQuestionIds = savedData ? savedData.wrongQuestionIds || [] : [];
+  }
+
+  saveProgress();
+  showScreen(quizScreen);
+  loadQuestion();
+}
+
+// 続きから始める
+function resumeGame() {
+  const savedData = JSON.parse(localStorage.getItem(STORAGE_KEY));
+  if (!savedData) return;
+
+  currentQuestions = savedData.currentQuestions;
+  currentIndex = savedData.currentIndex;
+  score = savedData.score;
+  wrongQuestionIds = savedData.wrongQuestionIds || [];
+  isReviewMode = savedData.isReviewMode || false;
+
+  showScreen(quizScreen);
+  loadQuestion();
+}
+
+// 現在の問題を読み込む
+function loadQuestion() {
+  const q = currentQuestions[currentIndex];
+
+  progressText.textContent = `問題 ${currentIndex + 1} / ${currentQuestions.length}`;
+  scoreText.textContent = `正解数: ${score}`;
+  japaneseText.textContent = q.japanese;
+  englishText.textContent = q.english;
+
+  answerInput.value = '';
+  answerInput.disabled = false;
+  btnSubmit.disabled = false;
+  btnNext.style.display = 'none';
+  resultBox.style.display = 'none';
+
+  answerInput.focus();
+}
+
+// 解答チェック
+function checkAnswer() {
+  const userAns = answerInput.value.trim();
+  if (!userAns) return;
+
+  const q = currentQuestions[currentIndex];
+  const isCorrect = userAns.toLowerCase() === q.answer.toLowerCase();
+
+  answerInput.disabled = true;
+  btnSubmit.disabled = true;
+
+  resultBox.style.display = 'block';
+
+  if (isCorrect) {
+    score++;
+    resultBox.className = 'result-box correct';
+    resultTitle.textContent = '?? 正解！';
+    correctAnswer.textContent = '';
+
+    // 復習モードで正解した場合は間違えたリストから削除
+    if (isReviewMode) {
+      wrongQuestionIds = wrongQuestionIds.filter(id => id !== q.id);
+    }
+  } else {
+    resultBox.className = 'result-box incorrect';
+    resultTitle.textContent = '? 不正解...';
+    correctAnswer.textContent = `正解: ${q.answer}`;
+
+    // 間違えた問題リストに追加（重複しないように）
+    if (!wrongQuestionIds.includes(q.id)) {
+      wrongQuestionIds.push(q.id);
+    }
+  }
+
+  explanationBox.textContent = `【解説】 ${q.explanation}`;
+  scoreText.textContent = `正解数: ${score}`;
+
+  btnNext.style.display = 'inline-block';
+  btnNext.focus();
+
+  saveProgress();
+}
+
+// 次の問題へ
+function nextQuestion() {
+  currentIndex++;
+  saveProgress();
+
+  if (currentIndex < currentQuestions.length) {
+    loadQuestion();
+  } else {
+    showEndScreen();
+  }
+}
+
+// 途中で終了する
+function quitGame() {
+  if (confirm('途中で終了してタイトル画面に戻りますか？現在の進捗は保存されます。')) {
+    saveProgress();
+    showTitleScreen();
+  }
+}
+
+// 進行状況の保存
+function saveProgress() {
+  const saveData = {
+    currentQuestions,
+    currentIndex,
+    score,
+    wrongQuestionIds,
+    isReviewMode
+  };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
+}
+
+// 終了画面の表示
+function showEndScreen() {
+  showScreen(endScreen);
+  document.getElementById('final-score').textContent = `${score} / ${currentQuestions.length}`;
+  
+  const reviewInfo = document.getElementById('review-info');
+  if (wrongQuestionIds.length > 0) {
+    reviewInfo.textContent = `現在、復習が必要な問題が ${wrongQuestionIds.length} 問あります。`;
+  } else {
+    reviewInfo.textContent = '素晴らしい！すべての問題に正解しました！';
+  }
+
+  // 終了したら進行中の問題データはリセット（間違えた問題リストは残る）
+  const savedData = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+  savedData.currentIndex = currentQuestions.length; // 完了状態
+  savedData.wrongQuestionIds = wrongQuestionIds;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(savedData));
+}
+
+// タイトルへ戻る
+function showTitleScreen() {
+  updateTitleButtons();
+  showScreen(startScreen);
+}
+</script>
+
+</body>
+</html>

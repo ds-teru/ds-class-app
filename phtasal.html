@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>句動詞マスター 107クイズアプリ</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Helvetica Neue', Arial, sans-serif; }
+        body { background-color: #f4f7f6; color: #333; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
+        .card { background: white; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 100%; max-width: 550px; padding: 25px; text-align: center; }
+        h1 { font-size: 1.4rem; color: #2c3e50; margin-top: 0; }
+        .status-bar { display: flex; justify-content: space-between; font-size: 0.9rem; color: #666; margin-bottom: 20px; border-bottom: 1px solid #eee; padding-bottom: 10px; }
+        .japanese-txt { font-size: 1.1rem; font-weight: bold; margin-bottom: 15px; color: #34495e; text-align: left; }
+        .english-txt { font-size: 1.2rem; margin-bottom: 20px; color: #2c3e50; text-align: left; background: #f8f9fa; padding: 15px; border-radius: 8px; font-family: monospace; }
+        .input-group { margin-bottom: 20px; text-align: left; }
+        input[type="text"] { width: 100%; padding: 12px; font-size: 1rem; border: 2px solid #ddd; border-radius: 6px; outline: none; transition: border 0.3s; }
+        input[type="text"]:focus { border-color: #3498db; }
+        .btn-group { display: flex; gap: 10px; margin-bottom: 15px; }
+        button { flex: 1; padding: 12px; font-size: 1rem; font-weight: bold; border: none; border-radius: 6px; cursor: pointer; transition: background 0.2s; }
+        .btn-submit { background-color: #3498db; color: white; width: 100%; }
+        .btn-submit:hover { background-color: #2980b9; }
+        .btn-next { background-color: #2ecc71; color: white; display: none; }
+        .btn-next:hover { background-color: #27ae60; }
+        .btn-end { background-color: #e67e22; color: white; }
+        .btn-end:hover { background-color: #d35400; }
+        .btn-review { background-color: #9b59b6; color: white; width: 100%; margin-top: 10px; }
+        .btn-review:hover { background-color: #8e44ad; }
+        .btn-review:disabled { background-color: #bdc3c7; cursor: not-allowed; }
+        .btn-reset { background-color: #e74c3c; color: white; margin-top: 10px; width: 100%; }
+        .btn-reset:hover { background-color: #c0392b; }
+        .result-box { margin-top: 20px; padding: 15px; border-radius: 6px; text-align: left; display: none; }
+        .correct { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .incorrect { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .explanation { font-size: 0.95rem; margin-top: 8px; line-height: 1.4; }
+        .score-board { line-height: 1.6; text-align: left; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h1>英会話 句動詞クイズ (107選)</h1>
+
+    <!-- スタート画面 -->
+    <div id="start-screen">
+        <p>動画で紹介されている重要な句動詞のクイズです。<br>かっこの中の英単語を入力してください。</p>
+        <p id="resume-info" style="color: #2980b9; font-weight: bold;"></p>
+        
+        <button id="btn-start" class="btn-submit" onclick="startQuiz(false)">通常スタート / 続きから始める</button>
+        <button id="btn-review" class="btn-review" onclick="startQuiz(true)">間違えた問題だけ再チャレンジ</button>
+        <button class="btn-reset" onclick="resetAll()">全データをリセット</button>
+    </div>
+
+    <!-- プレイ画面 -->
+    <div id="quiz-screen" style="display: none;">
+        <div class="status-bar">
+            <span id="progress-text">問題 1 / 107</span>
+            <span id="score-text">正解数: 0</span>
+        </div>
+
+        <div class="japanese-txt" id="jp-text"></div>
+        <div class="english-txt" id="en-text"></div>
+
+        <div class="input-group">
+            <input type="text" id="answer-input" placeholder="かっこの中身を入力 (例: broke down)" autocomplete="off">
+        </div>
+
+        <div class="btn-group">
+            <button class="btn-submit" id="btn-check" onclick="checkAnswer()">解答する</button>
+            <button class="btn-next" id="btn-next" onclick="nextQuestion()">次へ</button>
+            <button class="btn-end" id="btn-finish" onclick="finishQuiz()">終了</button>
+        </div>
+
+        <div id="result-box" class="result-box">
+            <div id="result-title" style="font-weight: bold; font-size: 1.1rem;"></div>
+            <div id="result-detail" class="explanation"></div>
+        </div>
+    </div>
+
+    <!-- 結果画面 -->
+    <div id="result-screen" style="display: none;">
+        <h2>成績チェック</h2>
+        <div class="score-board" id="final-stats"></div>
+        <button class="btn-submit" style="margin-top: 15px;" onclick="location.reload()">スタート画面へ戻る</button>
+        <button class="btn-reset" onclick="resetAll()">リセットして最初から</button>
+    </div>
+</div>
+
+<script>
+// ==========================================
+// 句動詞 データベース (1問 ? 25問)
+// 26問目以降は「// 26問目以降の追加エリア」に追記できます
+// ==========================================
+const ALL_QUESTIONS = [
+    { id: 1, jp: "昨日、私の車が（故障しました。）", en: "My car ( ) yesterday.", ans: "broke down", exp: "break down: (機械などが)故障する / 精神的に参る" },
+    { id: 2, jp: "彼らは先月（別れる）ことに決めました。", en: "They decided to ( ) last month.", ans: "break up", exp: "break up: 別れる、解散する" },
+    { id: 3, jp: "誰かが私の家に（押し入ろうとしました。）", en: "Someone tried to ( ) my house.", ans: "break into", exp: "break into: ?に侵入する、押し入る" },
+    { id: 4, jp: "その話題を（持ち出さないで）ください。", en: "Don't ( ) that topic.", ans: "bring up", exp: "bring up: (話題などを)持ち出す、育てる" },
+    { id: 5, jp: "私の本を（返してください。）", en: "Please ( ) my book.", ans: "bring back", exp: "bring back: ?を返す、戻す" },
+    { id: 6, jp: "私たちはコストを（削減する）必要があります。", en: "We need to ( ) costs.", ans: "bring down", exp: "bring down: ?を下げらせる、減らす" },
+    { id: 7, jp: "会議は（中止になりました。）", en: "The meeting was ( ).", ans: "called off", exp: "call off: ?を中止する、取り消す" },
+    { id: 8, jp: "後で（かけ直します。）", en: "I'll ( ) you back later.", ans: "call", exp: "call back: ?に折り返し電話する" },
+    { id: 9, jp: "勉強に（追いつく）必要があります。", en: "I need to ( ) with my studies.", ans: "catch up", exp: "catch up: 追いつく、近況を話し合う" },
+    { id: 10, jp: "その新曲はすぐに（流行しました/理解されました）。", en: "The new song ( ) quickly.", ans: "caught on", exp: "catch on: 流行する、意味を理解する" },
+    { id: 11, jp: "この新しいレストランを（チェックして/見てみて）ください。", en: "( ) this new restaurant.", ans: "Check out", exp: "check out: ?を確認する、調べる、(ホテル等を)チェックアウトする" },
+    { id: 12, jp: "ホテルに（チェックインしました。）", en: "I ( ) at the hotel.", ans: "checked in", exp: "check in: (ホテルや空港で)搭乗/宿泊手続きをする" },
+    { id: 13, jp: "彼女はすぐに（戻ってくる）でしょう。", en: "She'll ( ) soon.", ans: "come back", exp: "come back: 戻る、帰る" },
+    { id: 14, jp: "昔の友人に偶然（出くわしました。）", en: "I ( ) an old friend.", ans: "came across", exp: "come across: 偶然出会う、見つける" },
+    { id: 15, jp: "スマホの価格が（下がりました。）", en: "The price of the phone has ( ).", ans: "come down", exp: "come down: (価格や温度などが)下がる" },
+    { id: 16, jp: "彼女は素晴らしいアイデアを（思いつきました。）", en: "She ( ) a great idea.", ans: "came up with", exp: "come up with: (アイデアなどを)思いつく、提案する" },
+    { id: 17, jp: "砂糖の摂取量を（減らす）必要があります。", en: "I need to ( ) on sugar.", ans: "cut down", exp: "cut down (on): ?を減らす、控える" },
+    { id: 18, jp: "嵐のために電気が（遮断されました/停電しました）。", en: "The electricity was ( ) due to the storm.", ans: "cut off", exp: "cut off: ?を遮断する、切り離す" },
+    { id: 19, jp: "お菓子を（やめるべき）です。", en: "You should ( ) sweets.", ans: "cut out", exp: "cut out: ?をやめる、取り除く" },
+    { id: 20, jp: "この用紙に（記入して）ください。", en: "Please ( ) this form.", ans: "fill out", exp: "fill out: (書類などに)必要事項を記入する" },
+    { id: 21, jp: "ガソリンのタンクを（満タンにして）ください。", en: "( ) the tank with gas.", ans: "Fill up", exp: "fill up: ?をいっぱいに満たす" },
+    { id: 22, jp: "私は週末は早く（起きます。）", en: "I ( ) early on weekends.", ans: "get up", exp: "get up: 起きる、起き上がる" },
+    { id: 23, jp: "私は8時にバスに（乗りました。）", en: "I ( ) the bus at 8.", ans: "got on", exp: "get on: (バス・電車・船などに)乗る" },
+    { id: 24, jp: "次の駅で（降ります。）", en: "I'll ( ) at the next station.", ans: "get off", exp: "get off: (乗り物から)降りる" },
+    { id: 25, jp: "彼女は高所恐怖症を（乗り越えよう/克服しよう）としています。", en: "She is trying to ( ) her fear of heights.", ans: "get over", exp: "get over: (病気や恐怖を)乗り越える、克服する" },
+{ id: 26, jp: "私は同僚と（うまくやっています/仲良くしています）。", en: "I ( ) well with my co-workers.", ans: "get along", exp: "get along (with): ?と仲良くやっていく、うまくやる" },
+    { id: 27, jp: "難しいテストを（乗り切りました/合格しました）。", en: "I ( ) the difficult test.", ans: "got through", exp: "get through: ?を乗り切る、克服する、(テスト等に)通る" },
+    { id: 28, jp: "古い服を（処分する/手放す）必要があります。", en: "I need to ( ) old clothes.", ans: "get rid of", exp: "get rid of: ?を処分する、取り除く" },
+    { id: 29, jp: "わずかなお金で（何とかやっていけます）。", en: "I can ( ) with a little money.", ans: "get by", exp: "get by: なんとかやりくりする、生活していく" },
+    { id: 30, jp: "すぐに（連絡を返します/戻ります）。", en: "I'll ( ) to you soon.", ans: "get back", exp: "get back (to): ?に折り返し連絡する、戻る" },
+    { id: 31, jp: "夕食に（集まりましょう/集まろう）。", en: "Let's ( ) for dinner.", ans: "get together", exp: "get together: 集まる、親睦を深める" },
+    { id: 32, jp: "車に（乗り込みました）。", en: "I ( ) the car.", ans: "got in", exp: "get in: (乗用車やタクシーなどに)乗る" },
+    { id: 33, jp: "このことで（落ち込まないで）ください。", en: "Don't let this ( ) you down.", ans: "get", exp: "get (someone) down: ?を落ち込ませる、滅入らせる" },
+    { id: 34, jp: "夢を（あきらめないで）ください。", en: "Don't ( ) on your dreams.", ans: "give up", exp: "give up: あきらめる、放棄する" },
+    { id: 35, jp: "ついに彼の要求に（屈しました/折れました）。", en: "I finally ( ) to his request.", ans: "gave in", exp: "give in (to): ?に屈する、譲歩する" },
+    { id: 36, jp: "ペンを（返してください）。", en: "Please ( ) my pen.", ans: "give back", exp: "give back: ?を返す" },
+    { id: 37, jp: "彼らは無料サンプルを（配りました）。", en: "They ( ) free samples.", ans: "gave out", exp: "give out: ?を配る、配布する" },
+    { id: 38, jp: "毎週土曜日に友人たちと（出かけます/遊びに行きます）。", en: "I ( ) with my friends every Saturday.", ans: "go out", exp: "go out: 外出する、遊びに行く、交際する" },
+    { id: 39, jp: "ショーは（続けなければならない）。", en: "The Show Must ( ).", ans: "Go On", exp: "go on: 続ける、起こる" },
+    { id: 40, jp: "もう一度計画を（詳しく確認しましょう）。", en: "Let's ( ) the plan one more time.", ans: "go over", exp: "go over: ?を詳細に確認する、復習する" },
+    { id: 41, jp: "彼は辛い時期を（経験しました/乗り越えました）。", en: "He ( ) a tough time.", ans: "went through", exp: "go through: ?を経験する、通過する" },
+    { id: 42, jp: "目覚まし時計が夜中に（鳴りました）。", en: "The alarm ( ) at midnight.", ans: "went off", exp: "go off: (アラーム等が)鳴る、爆発する、腐る" },
+    { id: 43, jp: "あなたのアイデアに（賛成します/同意します）。", en: "I'll ( ) with your idea.", ans: "go along", exp: "go along with: ?に賛成する、同調する" },
+    { id: 44, jp: "（どうぞ）プロジェクトを始めてください。", en: "( ) and start the project.", ans: "Go ahead", exp: "go ahead: (進んで)?する、どうぞ?してください" },
+    { id: 45, jp: "今週末（遊ぼう/ぶらぶら過ごそう）。", en: "Let's ( ) this weekend.", ans: "hang out", exp: "hang out: ぶらぶら過ごす、遊ぶ" },
+    { id: 46, jp: "彼女はさよならも言わずに電話を（切りました）。", en: "She ( ) without saying goodbye.", ans: "hung up", exp: "hang up: (電話を)切る" },
+    { id: 47, jp: "（少々お待ちください）。すぐ戻ります。", en: "( ), I'll be right back.", ans: "Hold on", exp: "hold on: 待つ、持ちこたえる" },
+    { id: 48, jp: "渋滞で（遅れました/足止めを食いました）。", en: "The traffic ( ) us up.", ans: "held", exp: "hold up: ?を遅らせる、(強盗などで)持ちこたえさせる" },
+    { id: 49, jp: "一生懸命働き（続けなさい）。", en: "( ) working hard.", ans: "Keep on", exp: "keep on: ?し続ける" },
+    { id: 50, jp: "素晴らしいですね、その調子で（続けてください）！", en: "You're doing great, ( ) it up!", ans: "keep", exp: "keep up (or keep it up): 良い状態を維持する、続ける" },
+{ id: 51, jp: "火から（近づかないで/離れて）ください。", en: "Keep ( ) from the fire.", ans: "away", exp: "keep away (from): ?から離れる、近づかない" },
+    { id: 52, jp: "この区域は私有地につき（立ち入り禁止）です。", en: "This area is private, please keep ( ).", ans: "out", exp: "keep out: 立ち入らない、入らない" },
+    { id: 53, jp: "崖の端から（下がって/離れて）ください。", en: "Keep ( ) from the edge.", ans: "back", exp: "keep back (from): ?から離れておく、近づかない" },
+    { id: 54, jp: "声を（小さくして/低く保って）ください。", en: "Please keep your voice ( ).", ans: "down", exp: "keep (one's voice) down: 声を抑える、静かにする" },
+    { id: 55, jp: "テクノロジーに（ついていく）のは大変です。", en: "It's hard to keep ( ) with technology.", ans: "up", exp: "keep up with: ?についていく、遅れずについて行く" },
+    { id: 56, jp: "鍵を（探しています）。", en: "I'm looking ( ) my keys.", ans: "for", exp: "look for: ?を探す" },
+    { id: 57, jp: "私の代わりに犬の（面倒を見て）もらえますか？", en: "Can you look ( ) the dog for me?", ans: "after", exp: "look after: ?の世話をする、面倒を見る" },
+    { id: 58, jp: "この単語の意味を（調べます）。", en: "I'll look ( ) the meaning of this word.", ans: "up", exp: "look up: (辞書やネットなどで)?を調べる" },
+    { id: 59, jp: "あなたにお会いできるのを（楽しみにしています）。", en: "I'm looking forward ( ) seeing you.", ans: "to", exp: "look forward to: ?を楽しみに待つ" },
+    { id: 60, jp: "道路を渡る時は車に（気をつけて/注意して）ください。", en: "Look ( ) for cars when you cross the road.", ans: "out", exp: "look out (for): ?に気をつける、注意する" },
+    { id: 61, jp: "私は父を（尊敬しています）。", en: "I look ( ) to my father.", ans: "up", exp: "look up to: ?を尊敬する、あこがれる" },
+    { id: 62, jp: "他人を（見下してはいけません）。", en: "Don't look ( ) on others.", ans: "down", exp: "look down on: ?を見下す、バカにする" },
+    { id: 63, jp: "時々自分の子供時代を（振り返ります）。", en: "I sometimes look ( ) on my childhood.", ans: "back", exp: "look back (on): ?を振り返る、回想する" },
+    { id: 64, jp: "警察はその事件を（調査しています）。", en: "The police are looking ( ) the case.", ans: "into", exp: "look into: ?を調査する、調べる" },
+    { id: 65, jp: "彼らは口論のあと（仲直りしました）。", en: "They made ( ) after the argument.", ans: "up", exp: "make up: 仲直りする、でっちあげる、化粧する" },
+    { id: 66, jp: "彼が何と言っているのか（理解できませんでした/聞き取れませんでした）。", en: "I couldn't make ( ) what he was saying.", ans: "out", exp: "make out: ?を理解する、見破る、聞き取る" },
+    { id: 67, jp: "逃した時間を（払い戻します/取り戻します）。", en: "I'll make up ( ) the time I missed.", ans: "for", exp: "make up for: ?の埋め合わせをする、取り戻す" },
+    { id: 68, jp: "彼の祖父は昨年（亡くなりました）。", en: "His grandfather passed ( ) last year.", ans: "away", exp: "pass away: 亡くなる、息を引き取る" },
+    { id: 69, jp: "彼女は暑さで（気絶しそうになりました）。", en: "She almost passed ( ) from the heat.", ans: "out", exp: "pass out: 気絶する、意識を失う" },
+    { id: 70, jp: "コートを（着なさい）。外は寒いです。", en: "Put ( ) your coat. It's cold outside.", ans: "on", exp: "put on: (服などを)着る、身につける" },
+    { id: 71, jp: "旅行を（延期しましょう）。", en: "Let's put ( ) the trip.", ans: "off", exp: "put off: ?を延期する、後回しにする" },
+    { id: 72, jp: "この騒音には（耐えられません）。", en: "I can't put ( ) with this noise.", ans: "up", exp: "put up with: ?に耐える、我慢する" },
+    { id: 73, jp: "おもちゃを（片付けて）ください。", en: "Please put ( ) your toys.", ans: "away", exp: "put away: ?を片付ける、元の場所に戻す" },
+    { id: 74, jp: "彼らは掲示板にお知らせを（掲示しました/張りました）。", en: "They put ( ) a notice on the board.", ans: "up", exp: "put up: (掲示物などを)掲示する、建てる" },
+    { id: 75, jp: "このパズルを（組み立てましょう）。", en: "Let's put this puzzle ( ).", ans: "together", exp: "put together: ?を組み立てる、まとめる" },
+{ id: 76, jp: "バッグを（下に置いて）ください。", en: "Put ( ) your bag.", ans: "down", exp: "put down: ?を下に置く、書き留める" },
+    { id: 77, jp: "火は消防士たちによって（消し止められました）。", en: "The fire was put ( ) by firefighters.", ans: "out", exp: "put out: (火や明かりなどを)消す" },
+    { id: 78, jp: "牛乳を（使い果たしてしまいました）。", en: "We ran ( ) of milk.", ans: "out", exp: "run out of: ?を使い果たす、切らす" },
+    { id: 79, jp: "ショッピングモールで先生に（偶然会いました）。", en: "I ran ( ) my teacher at the mall.", ans: "into", exp: "run into: ?に偶然出会う、ぶつかる" },
+    { id: 80, jp: "車がリスを（ひきそうになりました）。", en: "The car almost ran ( ) a squirrel.", ans: "over", exp: "run over: (車などが?を)ひく" },
+    { id: 81, jp: "犬が（逃げてしまいました）。", en: "The dog ran ( ).", ans: "away", exp: "run away: 逃げる、走り去る" },
+    { id: 82, jp: "新しいパソコンを（設定する/セットアップする）必要があります。", en: "I need to set ( ) my new computer.", ans: "up", exp: "set up: ?を設定する、設立する、準備する" },
+    { id: 83, jp: "旅行のためにお金を（取っておきましょう/貯金しましょう）。", en: "Let's set ( ) some money for the trip.", ans: "aside", exp: "set aside: (時間やお買いものを)取っておく、確保する" },
+    { id: 84, jp: "立ち上がって大きな声で（話しなさい）。", en: "Stand ( ) and speak loudly.", ans: "up", exp: "stand up: 立ち上がる" },
+    { id: 85, jp: "USAは「アメリカ合衆国」を（表しています/の略です）。", en: "USA stands ( ) the United States of America.", ans: "for", exp: "stand for: ?を表す、?の略である" },
+    { id: 86, jp: "飛行機は定刻通りに（離陸しました）。", en: "The plane took ( ) on time.", ans: "off", exp: "take off: (飛行機などが)離陸する、(服等を)脱ぐ" },
+    { id: 87, jp: "私は妹の（面倒を見ています/世話をしています）。", en: "I take care ( ) my little sister.", ans: "of", exp: "take care of: ?の世話をする、処理する" },
+    { id: 88, jp: "彼女は母親に（似ています）。", en: "She takes ( ) her mother.", ans: "after", exp: "take after: (親などに)似ている" },
+    { id: 89, jp: "メモを（取ってください/書き留めてください）。", en: "Please take ( ) the notes.", ans: "down", exp: "take down: ?を書き留める、取り壊す" },
+    { id: 90, jp: "私がこのプロジェクトを引き受けます（取り組んでいきます）。", en: "I'll take ( ) this project.", ans: "on", exp: "take on: (仕事や責任を)引き受ける" },
+    { id: 91, jp: "自分が言ったことを（撤回します/取り消します）。", en: "I take ( ) what I said.", ans: "back", exp: "take back: ?を撤回する、返す" },
+    { id: 92, jp: "電気を（つけて）ください。", en: "Please turn ( ) the light.", ans: "on", exp: "turn on: (電気・スイッチなどを)つける" },
+    { id: 93, jp: "寝る前にテレビを（消しなさい）。", en: "Turn ( ) the TV before you go to bed.", ans: "off", exp: "turn off: (電気・スイッチなどを)消す" },
+    { id: 94, jp: "音量を（上げて）もらえますか？", en: "Can you turn ( ) the volume?", ans: "up", exp: "turn up: (音量等を)上げる、現れる" },
+    { id: 95, jp: "音楽の音量を（下げて）もらえますか？", en: "Can you turn ( ) the music?", ans: "down", exp: "turn down: (音量等を)下げろ、(提案等を)断る" },
+    { id: 96, jp: "宿題を（提出して）ください。", en: "Please turn ( ) your homework.", ans: "in", exp: "turn in: ?を提出する (= hand in)" },
+    { id: 97, jp: "彼は名前を呼ばれた時、（振り向きました）。", en: "He turned ( ) when he heard his name.", ans: "around", exp: "turn around: 振り向く、方向転換する" },
+    { id: 98, jp: "私は毎日ジムで（筋トレ/運動をしています）。", en: "I work ( ) at the gym every day.", ans: "out", exp: "work out: 運動・筋トレをする、うまくいく" },
+    { id: 99, jp: "警察は彼に車を（路肩に寄せて止める）よう命じました。", en: "The police told him to pull ( ).", ans: "over", exp: "pull over: (車を)路肩に寄せて止める" },
+    { id: 100, jp: "彼女はなんとかそのプロジェクトを（成功させました/やり遂げました）。", en: "She managed to pull ( ) the project.", ans: "off", exp: "pull off: ?を成功させる、やり遂げる" },
+    { id: 101, jp: "車が（故障しました）。", en: "My car broke ( ).", ans: "down", exp: "break down: 故障する" },
+    { id: 102, jp: "誰かが家に（押し入ろうとしました）。", en: "Someone tried to break ( ) my house.", ans: "into", exp: "break into: ?に侵入する" },
+    { id: 103, jp: "本を（持って帰る/戻す）してください。", en: "Please bring ( ) my book.", ans: "back", exp: "bring back: 戻す、返す" },
+    { id: 104, jp: "会議は（中止になりました）。", en: "The meeting was called ( ).", ans: "off", exp: "call off: 中止する" },
+    { id: 105, jp: "新曲がすぐに（流行しました）。", en: "The new song caught ( ) quickly.", ans: "on", exp: "catch on: 流行する" },
+    { id: 106, jp: "ホテルで（チェックインしました）。", en: "I checked ( ) at the hotel.", ans: "in", exp: "check in: チェックインする" },
+    { id: 107, jp: "昔の友人に（出くわしました）。", en: "I came ( ) an old friend.", ans: "across", exp: "come across: 偶然出会う" }
+];
+
+// アプリの状態管理変数
+let currentQuestions = [];
+let currentIndex = 0;
+let correctCount = 0;
+let wrongIds = [];
+let isReviewMode = false;
+
+// 初期化処理
+window.onload = function() {
+    loadProgress();
+    updateStartScreen();
+
+    // Enterキーで解答/次へを実行
+    document.getElementById("answer-input").addEventListener("keypress", function(e) {
+        if (e.key === "Enter") {
+            if (document.getElementById("btn-check").style.display !== "none") {
+                checkAnswer();
+            } else {
+                nextQuestion();
+            }
+        }
+    });
+};
+
+function loadProgress() {
+    wrongIds = JSON.parse(localStorage.getItem("phrasal_wrong") || "[]");
+}
+
+function updateStartScreen() {
+    const savedIndex = parseInt(localStorage.getItem("phrasal_index") || "0");
+    const savedTotal = parseInt(localStorage.getItem("phrasal_total") || "0");
+
+    const info = document.getElementById("resume-info");
+    const reviewBtn = document.getElementById("btn-review");
+
+    if (savedIndex > 0 && savedIndex < savedTotal) {
+        info.innerText = `前回の続きからスタートできます (進捗: ${savedIndex}/${savedTotal}問完了)`;
+    } else {
+        info.innerText = "";
+    }
+
+    // 間違えた問題ボタンの表示・有効化制御
+    if (wrongIds.length > 0) {
+        reviewBtn.disabled = false;
+        reviewBtn.innerText = `間違えた問題だけ再チャレンジ (${wrongIds.length}問)`;
+    } else {
+        reviewBtn.disabled = true;
+        reviewBtn.innerText = `間違えた問題はありません (0問)`;
+    }
+}
+
+function startQuiz(reviewOnly = false) {
+    isReviewMode = reviewOnly;
+    
+    if (reviewOnly) {
+        if (wrongIds.length === 0) return;
+        currentQuestions = ALL_QUESTIONS.filter(q => wrongIds.includes(q.id));
+        shuffleArray(currentQuestions);
+        currentIndex = 0;
+        correctCount = 0;
+    } else {
+        // 保存データの復元または新規作成
+        const savedQuestions = localStorage.getItem("phrasal_queue");
+        if (savedQuestions) {
+            currentQuestions = JSON.parse(savedQuestions);
+            currentIndex = parseInt(localStorage.getItem("phrasal_index") || "0");
+            correctCount = parseInt(localStorage.getItem("phrasal_correct") || "0");
+        } else {
+            // 新規シャッフル作成
+            currentQuestions = [...ALL_QUESTIONS];
+            shuffleArray(currentQuestions);
+            currentIndex = 0;
+            correctCount = 0;
+            saveProgress();
+        }
+    }
+
+    document.getElementById("start-screen").style.display = "none";
+    document.getElementById("quiz-screen").style.display = "block";
+    showQuestion();
+}
+
+function showQuestion() {
+    if (currentIndex >= currentQuestions.length) {
+        finishQuiz();
+        return;
+    }
+
+    const q = currentQuestions[currentIndex];
+    document.getElementById("progress-text").innerText = `問題 ${currentIndex + 1} / ${currentQuestions.length}`;
+    document.getElementById("score-text").innerText = `正解数: ${correctCount}`;
+    document.getElementById("jp-text").innerText = q.jp;
+    document.getElementById("en-text").innerText = q.en;
+    
+    const input = document.getElementById("answer-input");
+    input.value = "";
+    input.disabled = false;
+    input.focus();
+
+    document.getElementById("result-box").style.display = "none";
+    document.getElementById("btn-check").style.display = "block";
+    document.getElementById("btn-next").style.display = "none";
+}
+
+function checkAnswer() {
+    const inputVal = document.getElementById("answer-input").value.trim().toLowerCase();
+    const q = currentQuestions[currentIndex];
+    const targetAns = q.ans.toLowerCase();
+
+    const resultBox = document.getElementById("result-box");
+    const resultTitle = document.getElementById("result-title");
+    const resultDetail = document.getElementById("result-detail");
+
+    document.getElementById("answer-input").disabled = true;
+
+    // 大文字小文字の違いを許容して判定
+    if (inputVal === targetAns) {
+        resultBox.className = "result-box correct";
+        resultTitle.innerText = "? 正解！";
+        correctCount++;
+        // 正解した場合は復習リストから削除
+        wrongIds = wrongIds.filter(id => id !== q.id);
+    } else {
+        resultBox.className = "result-box incorrect";
+        resultTitle.innerText = `? 不正解... (正解: ${q.ans})`;
+        // 間違えた場合は即座に記録
+        if (!wrongIds.includes(q.id)) {
+            wrongIds.push(q.id);
+        }
+    }
+
+    resultDetail.innerText = q.exp;
+    resultBox.style.display = "block";
+
+    document.getElementById("btn-check").style.display = "none";
+    document.getElementById("btn-next").style.display = "block";
+
+    // 常に間違えた問題リストをリアルタイム保存
+    localStorage.setItem("phrasal_wrong", JSON.stringify(wrongIds));
+
+    if (!isReviewMode) {
+        saveProgress();
+    }
+}
+
+function nextQuestion() {
+    currentIndex++;
+    if (!isReviewMode) {
+        saveProgress();
+    }
+    showQuestion();
+}
+
+function finishQuiz() {
+    document.getElementById("quiz-screen").style.display = "none";
+    document.getElementById("result-screen").style.display = "block";
+
+    const total = currentQuestions.length;
+    const rate = total > 0 ? Math.round((correctCount / total) * 100) : 0;
+
+    document.getElementById("final-stats").innerHTML = `
+        <p><strong>【チャレンジ結果】</strong></p>
+        <p>回答数: ${currentIndex} / ${total} 問</p>
+        <p>正解数: ${correctCount} 問</p>
+        <p>正解率: ${rate}%</p>
+        <p>現在の間違えた問題リスト: ${wrongIds.length} 問</p>
+    `;
+
+    localStorage.setItem("phrasal_wrong", JSON.stringify(wrongIds));
+}
+
+function saveProgress() {
+    localStorage.setItem("phrasal_queue", JSON.stringify(currentQuestions));
+    localStorage.setItem("phrasal_index", currentIndex);
+    localStorage.setItem("phrasal_correct", correctCount);
+    localStorage.setItem("phrasal_total", currentQuestions.length);
+    localStorage.setItem("phrasal_wrong", JSON.stringify(wrongIds));
+}
+
+function resetAll() {
+    if (confirm("これまでの進捗と間違えた問題のデータを全てリセットしますか？")) {
+        localStorage.clear();
+        location.reload();
+    }
+}
+
+// 配列のシャッフル関数
+function shuffleArray(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+    }
+}
+</script>
+</body>
+</html>
