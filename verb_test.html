@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>英語動詞クイズアプリ</title>
+  <style>
+    :root {
+      --primary-color: #4a90e2;
+      --success-color: #2ecc71;
+      --error-color: #e74c3c;
+      --bg-color: #f4f7f6;
+      --card-bg: #ffffff;
+    }
+
+    body {
+      font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif;
+      background-color: var(--bg-color);
+      color: #333;
+      margin: 0;
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .container {
+      background-color: var(--card-bg);
+      border-radius: 12px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+      width: 100%;
+      max-width: 600px;
+      padding: 30px;
+      box-sizing: border-box;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      text-align: center;
+      color: var(--primary-color);
+      margin-top: 0;
+      margin-bottom: 20px;
+    }
+
+    .screen {
+      display: none;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    /* ボタン共通 */
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 12px;
+      margin: 10px 0;
+      border: none;
+      border-radius: 6px;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background-color 0.2s, opacity 0.2s;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary { background-color: var(--primary-color); color: white; }
+    .btn-secondary { background-color: #7f8c8d; color: white; }
+    .btn-warning { background-color: #f39c12; color: white; }
+    .btn-danger { background-color: var(--error-color); color: white; }
+
+    /* クイズ画面 */
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      color: #666;
+      margin-bottom: 15px;
+      border-bottom: 1px solid #eee;
+      padding-bottom: 8px;
+    }
+
+    .question-box {
+      background-color: #f8f9fa;
+      border-left: 5px solid var(--primary-color);
+      padding: 15px;
+      margin-bottom: 20px;
+      border-radius: 0 8px 8px 0;
+    }
+
+    .japanese-text {
+      font-size: 1.1rem;
+      margin-bottom: 10px;
+      font-weight: bold;
+    }
+
+    .english-text {
+      font-size: 1.3rem;
+      letter-spacing: 0.5px;
+    }
+
+    .input-group {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .input-group input {
+      flex: 1;
+      padding: 12px;
+      font-size: 1.1rem;
+      border: 2px solid #ccc;
+      border-radius: 6px;
+      outline: none;
+    }
+
+    .input-group input:focus {
+      border-color: var(--primary-color);
+    }
+
+    .input-group .btn {
+      width: auto;
+      margin: 0;
+      padding: 0 20px;
+    }
+
+    .result-box {
+      margin-top: 20px;
+      padding: 15px;
+      border-radius: 6px;
+      display: none;
+    }
+
+    .result-box.correct {
+      background-color: #e8f8f5;
+      border: 1px solid var(--success-color);
+      color: #27ae60;
+    }
+
+    .result-box.incorrect {
+      background-color: #fdeaea;
+      border: 1px solid var(--error-color);
+      color: #c0392b;
+    }
+
+    .explanation-box {
+      margin-top: 10px;
+      font-size: 0.95rem;
+      color: #333;
+      line-height: 1.5;
+    }
+
+    .action-buttons {
+      margin-top: 20px;
+      display: flex;
+      gap: 10px;
+    }
+
+    .score-summary {
+      text-align: center;
+      font-size: 1.2rem;
+      margin: 20px 0;
+    }
+
+    .score-summary span {
+      font-size: 2rem;
+      font-weight: bold;
+      color: var(--primary-color);
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>動詞マスタークイズ</h1>
+
+  <!-- スタート画面 -->
+  <div id="start-screen" class="screen active">
+    <p>カッコに入る適切な動詞を入力してください。</p>
+    <button id="btn-start" class="btn btn-primary">最初から始める</button>
+    <button id="btn-resume" class="btn btn-warning" disabled>続きから始める</button>
+    <button id="btn-review" class="btn btn-secondary" disabled>間違えた問題にチャレンジ (0問)</button>
+    <button id="btn-reset" class="btn btn-danger">学習データの初期化 (リセット)</button>
+  </div>
+
+  <!-- クイズ画面 -->
+  <div id="quiz-screen" class="screen">
+    <div class="status-bar">
+      <span id="progress-text">問題 1 / 25</span>
+      <span id="score-text">正解数: 0</span>
+    </div>
+
+    <div class="question-box">
+      <div id="japanese-text" class="japanese-text">日本語文</div>
+      <div id="english-text" class="english-text">英文</div>
+    </div>
+
+    <div class="input-group">
+      <input type="text" id="answer-input" placeholder="動詞を入力..." autocomplete="off">
+      <button id="btn-submit" class="btn btn-primary">解答</button>
+    </div>
+
+    <div id="result-box" class="result-box">
+      <div id="result-title" style="font-weight: bold; font-size: 1.1rem;"></div>
+      <div id="correct-answer" style="margin-top: 5px;"></div>
+      <div id="explanation-box" class="explanation-box"></div>
+    </div>
+
+    <div class="action-buttons">
+      <button id="btn-next" class="btn btn-primary" style="display: none;">次の問題へ</button>
+      <button id="btn-quit" class="btn btn-secondary">途中で終了する</button>
+    </div>
+  </div>
+
+  <!-- 終了画面 -->
+  <div id="end-screen" class="screen">
+    <h2>お疲れ様でした！</h2>
+    <div class="score-summary">
+      正解率: <span id="final-score">0 / 0</span>
+    </div>
+    <p id="review-info" style="text-align: center; color: #666;"></p>
+    <button id="btn-to-title" class="btn btn-primary">タイトルに戻る</button>
+  </div>
+</div>
+
+<script>
+// ==========================================
+// 1. 問題データ (1?25問)
+// 26問目以降は末尾にカンマを入れて追加できます
+// ==========================================
+const quizData = [
+  { id: 1,  japanese: "私はとても幸せ（です）。", english: "I ( ) very happy.", answer: "am", explanation: "主語が I の現在形なので be動詞は am を使います。" },
+  { id: 2,  japanese: "彼は本を（持っています）。", english: "He ( ) a book.", answer: "has", explanation: "主語が3人称単数（He）なので have ではなく has になります。" },
+  { id: 3,  japanese: "私たちはサッカーが（好きです）。", english: "We ( ) soccer.", answer: "like", explanation: "「?が好き」は like を使います。" },
+  { id: 4,  japanese: "彼女は毎日ピアノを（演奏します）。", english: "She ( ) the piano every day.", answer: "plays", explanation: "主語が She（3人称単数）なので動詞の末尾に s がつき plays になります。" },
+  { id: 5,  japanese: "私は毎晩英語を（勉強します）。", english: "I ( ) English every night.", answer: "study", explanation: "「勉強する」は study です。" },
+  { id: 6,  japanese: "彼は公園を（走ります）。", english: "He ( ) in the park.", answer: "runs", explanation: "「走る」は run です。主語が He なので runs となります。" },
+  { id: 7,  japanese: "学校へ（行きましょう）。", english: "Let's ( ) to school.", answer: "go", explanation: "Let's の後ろは動詞の原形（go）が入ります。" },
+  { id: 8,  japanese: "こちらへ（来てください）。", english: "Please ( ) here.", answer: "come", explanation: "「来る」は come です。" },
+  { id: 9,  japanese: "私の母は朝食を（作ります）。", english: "My mother ( ) breakfast.", answer: "makes", explanation: "「作る」は make です。主語 My mother に合わせて makes となります。" },
+  { id: 10, japanese: "写真を（撮りましょう）。", english: "Let's ( ) a picture.", answer: "take", explanation: "「写真を撮る」は take a picture です。" }
+];
+
+// ==========================================
+// 2. アプリの状態管理変数
+// ==========================================
+let currentQuestions = []; // 今回実行する問題リスト
+let currentIndex = 0;      // 現在の問題番号
+let score = 0;              // 正解数
+let wrongQuestionIds = [];  // 間違えた問題のIDリスト
+let isReviewMode = false;   // 復習モードかどうか
+
+// ストレージ保存用キー
+const STORAGE_KEY = 'verb_quiz_progress';
+
+// ==========================================
+// 3. 要素の取得
+// ==========================================
+const startScreen = document.getElementById('start-screen');
+const quizScreen = document.getElementById('quiz-screen');
+const endScreen = document.getElementById('end-screen');
+
+const btnStart = document.getElementById('btn-start');
+const btnResume = document.getElementById('btn-resume');
+const btnReview = document.getElementById('btn-review');
+const btnReset = document.getElementById('btn-reset');
+const btnSubmit = document.getElementById('btn-submit');
+const btnNext = document.getElementById('btn-next');
+const btnQuit = document.getElementById('btn-quit');
+const btnToTitle = document.getElementById('btn-to-title');
+
+const progressText = document.getElementById('progress-text');
+const scoreText = document.getElementById('score-text');
+const japaneseText = document.getElementById('japanese-text');
+const englishText = document.getElementById('english-text');
+const answerInput = document.getElementById('answer-input');
+
+const resultBox = document.getElementById('result-box');
+const resultTitle = document.getElementById('result-title');
+const correctAnswer = document.getElementById('correct-answer');
+const explanationBox = document.getElementById('explanation-box');
+
+// ==========================================
+// 4. イベントリスナーと初期処理
+// ==========================================
+window.addEventListener('DOMContentLoaded', () => {
+  updateTitleButtons();
+});
+
+// ボタンイベント設定
+btnStart.addEventListener('click', () => startNewGame(false));
+btnResume.addEventListener('click', resumeGame);
+btnReview.addEventListener('click', () => startNewGame(true));
+btnReset.addEventListener('click', resetAllData);
+btnSubmit.addEventListener('click', checkAnswer);
+btnNext.addEventListener('click', nextQuestion);
+btnQuit.addEventListener('click', quitGame);
+btnToTitle.addEventListener('click', showTitleScreen);
+
+// Enterキーでの回答送信
+answerInput.addEventListener('keypress', (e) => {
+  if (e.key === 'Enter' && !btnSubmit.disabled) {
+    checkAnswer();
+  }
+});
+
+// 配列をシャッフルする関数（ランダム表示用）
+function shuffleArray(array) {
+  const clone = [...array];
+  for (let i = clone.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [clone[i], clone[j]] = [clone[j], clone[i]];
+  }
+  return clone;
+}
+
+// 画面切り替え
+function showScreen(screen) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  screen.classList.add('active');
+}
+
+// タイトル画面のボタン状態更新
+function updateTitleButtons() {
+  const savedData = JSON.parse(localStorage.getItem(STORAGE_KEY));
+  
+  if (savedData && savedData.currentQuestions && savedData.currentIndex < savedData.currentQuestions.length) {
+    btnResume.disabled = false;
+  } else {
+    btnResume.disabled = true;
+  }
+
+  const savedWrong = savedData ? savedData.wrongQuestionIds || [] : [];
+  if (savedWrong.length > 0) {
+    btnReview.disabled = false;
+    btnReview.textContent = `間違えた問題にチャレンジ (${savedWrong.length}問)`;
+  } else {
+    btnReview.disabled = true;
+    btnReview.textContent = `間違えた問題にチャレンジ (0問)`;
+  }
+}
+
+// データリセット
+function resetAllData() {
+  if (confirm('これまで保存されたすべての進行状況と間違えた問題のデータが消去されます。本当によろしいですか？')) {
+    localStorage.removeItem(STORAGE_KEY);
+    wrongQuestionIds = [];
+    updateTitleButtons();
+    alert('データをリセットしました。');
+  }
+}
+
+// ゲーム開始（新規 / 復習）
+function startNewGame(review = false) {
+  isReviewMode = review;
+  currentIndex = 0;
+  score = 0;
+
+  if (review) {
+    const savedData = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    const wrongIds = savedData ? savedData.wrongQuestionIds || [] : [];
+    currentQuestions = quizData.filter(q => wrongIds.includes(q.id));
+    currentQuestions = shuffleArray(currentQuestions);
+  } else {
+    currentQuestions = shuffleArray(quizData);
+    // 新規スタート時も間違えた問題の記録は保持
+    const savedData = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    wrongQuestionIds = savedData ? savedData.wrongQuestionIds || [] : [];
+  }
+
+  saveProgress();
+  showScreen(quizScreen);
+  loadQuestion();
+}
+
+// 続きから始める
+function resumeGame() {
+  const savedData = JSON.parse(localStorage.getItem(STORAGE_KEY));
+  if (!savedData) return;
+
+  currentQuestions = savedData.currentQuestions;
+  currentIndex = savedData.currentIndex;
+  score = savedData.score;
+  wrongQuestionIds = savedData.wrongQuestionIds || [];
+  isReviewMode = savedData.isReviewMode || false;
+
+  showScreen(quizScreen);
+  loadQuestion();
+}
+
+// 現在の問題を読み込む
+function loadQuestion() {
+  const q = currentQuestions[currentIndex];
+
+  progressText.textContent = `問題 ${currentIndex + 1} / ${currentQuestions.length}`;
+  scoreText.textContent = `正解数: ${score}`;
+  japaneseText.textContent = q.japanese;
+  englishText.textContent = q.english;
+
+  answerInput.value = '';
+  answerInput.disabled = false;
+  btnSubmit.disabled = false;
+  btnNext.style.display = 'none';
+  resultBox.style.display = 'none';
+
+  answerInput.focus();
+}
+
+// 解答チェック
+function checkAnswer() {
+  const userAns = answerInput.value.trim();
+  if (!userAns) return;
+
+  const q = currentQuestions[currentIndex];
+  const isCorrect = userAns.toLowerCase() === q.answer.toLowerCase();
+
+  answerInput.disabled = true;
+  btnSubmit.disabled = true;
+
+  resultBox.style.display = 'block';
+
+  if (isCorrect) {
+    score++;
+    resultBox.className = 'result-box correct';
+    resultTitle.textContent = '?? 正解！';
+    correctAnswer.textContent = '';
+
+    // 復習モードで正解した場合は間違えたリストから削除
+    if (isReviewMode) {
+      wrongQuestionIds = wrongQuestionIds.filter(id => id !== q.id);
+    }
+  } else {
+    resultBox.className = 'result-box incorrect';
+    resultTitle.textContent = '? 不正解...';
+    correctAnswer.textContent = `正解: ${q.answer}`;
+
+    // 間違えた問題リストに追加（重複しないように）
+    if (!wrongQuestionIds.includes(q.id)) {
+      wrongQuestionIds.push(q.id);
+    }
+  }
+
+  explanationBox.textContent = `【解説】 ${q.explanation}`;
+  scoreText.textContent = `正解数: ${score}`;
+
+  btnNext.style.display = 'inline-block';
+  btnNext.focus();
+
+  saveProgress();
+}
+
+// 次の問題へ
+function nextQuestion() {
+  currentIndex++;
+  saveProgress();
+
+  if (currentIndex < currentQuestions.length) {
+    loadQuestion();
+  } else {
+    showEndScreen();
+  }
+}
+
+// 途中で終了する
+function quitGame() {
+  if (confirm('途中で終了してタイトル画面に戻りますか？現在の進捗は保存されます。')) {
+    saveProgress();
+    showTitleScreen();
+  }
+}
+
+// 進行状況の保存
+function saveProgress() {
+  const saveData = {
+    currentQuestions,
+    currentIndex,
+    score,
+    wrongQuestionIds,
+    isReviewMode
+  };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
+}
+
+// 終了画面の表示
+function showEndScreen() {
+  showScreen(endScreen);
+  document.getElementById('final-score').textContent = `${score} / ${currentQuestions.length}`;
+  
+  const reviewInfo = document.getElementById('review-info');
+  if (wrongQuestionIds.length > 0) {
+    reviewInfo.textContent = `現在、復習が必要な問題が ${wrongQuestionIds.length} 問あります。`;
+  } else {
+    reviewInfo.textContent = '素晴らしい！すべての問題に正解しました！';
+  }
+
+  // 終了したら進行中の問題データはリセット（間違えた問題リストは残る）
+  const savedData = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+  savedData.currentIndex = currentQuestions.length; // 完了状態
+  savedData.wrongQuestionIds = wrongQuestionIds;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(savedData));
+}
+
+// タイトルへ戻る
+function showTitleScreen() {
+  updateTitleButtons();
+  showScreen(startScreen);
+}
+</script>
+
+</body>
+</html>
