@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ネットワーク用語クイズ (第1問～第25問)</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-color: #0f172a;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            --correct-color: #10b981;
+            --incorrect-color: #ef4444;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+
+        .container {
+            background-color: var(--card-bg);
+            border-radius: 12px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 680px;
+            padding: 32px;
+            box-sizing: border-box;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 16px;
+            margin-bottom: 24px;
+        }
+
+        .title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin: 0;
+        }
+
+        .stats {
+            display: flex;
+            gap: 16px;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .timer-badge {
+            background-color: #eff6ff;
+            color: var(--primary);
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-family: monospace;
+            font-size: 1rem;
+        }
+
+        .screen {
+            display: none;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        /* Start Screen */
+        .start-screen {
+            text-align: center;
+            padding: 20px 0;
+        }
+
+        .start-screen h1 {
+            font-size: 1.75rem;
+            margin-bottom: 12px;
+            color: var(--text-color);
+        }
+
+        .start-screen p {
+            color: var(--text-muted);
+            margin-bottom: 24px;
+            line-height: 1.6;
+        }
+
+        .btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        .btn:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-secondary {
+            background-color: #64748b;
+        }
+
+        .btn-secondary:hover {
+            background-color: #475569;
+        }
+
+        .btn-danger {
+            background-color: #ef4444;
+        }
+
+        .btn-danger:hover {
+            background-color: #dc2626;
+        }
+
+        /* Quiz Screen */
+        .question-box {
+            font-size: 1.15rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .option-btn {
+            background-color: #f1f5f9;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            padding: 14px 18px;
+            font-size: 1rem;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: var(--text-color);
+            font-weight: 500;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            background-color: #e2e8f0;
+            border-color: #cbd5e1;
+        }
+
+        .option-btn.correct {
+            background-color: #d1fae5;
+            border-color: var(--correct-color);
+            color: #065f46;
+        }
+
+        .option-btn.incorrect {
+            background-color: #fee2e2;
+            border-color: var(--incorrect-color);
+            color: #991b1b;
+        }
+
+        .explanation-box {
+            background-color: #f8fafc;
+            border-left: 4px solid var(--primary);
+            padding: 16px;
+            border-radius: 0 8px 8px 0;
+            margin-bottom: 24px;
+            display: none;
+        }
+
+        .explanation-box.active {
+            display: block;
+        }
+
+        .explanation-title {
+            font-weight: 700;
+            margin-bottom: 6px;
+            color: var(--text-color);
+        }
+
+        .explanation-text {
+            font-size: 0.95rem;
+            color: #334155;
+            line-height: 1.5;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        /* Results Screen */
+        .result-card {
+            text-align: center;
+            padding: 20px 0;
+        }
+
+        .result-score {
+            font-size: 3rem;
+            font-weight: 800;
+            color: var(--primary);
+            margin: 16px 0;
+        }
+
+        .result-details {
+            margin-bottom: 24px;
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <div class="title">ネットワーク用語クイズ (1$301C25問)</div>
+        <div class="stats">
+            <div>経過時間: <span id="timer" class="timer-badge">00:00</span></div>
+        </div>
+    </div>
+
+    <!-- スタート画面 -->
+    <div id="start-screen" class="screen active start-screen">
+        <h1>基本・応用情報 ネットワーク用語問題</h1>
+        <p>全25問（動画前編）の四肢択一形式クイズです。<br>途中で終了しても進行状況とタイムが保存されます。</p>
+        <div id="resume-info" style="display:none; margin-bottom: 15px; color: #d97706; font-weight: bold;">
+            ※前回の続き（残り<span id="remaining-count"></span>問）から再開できます。
+        </div>
+        <div class="action-buttons">
+            <button id="start-btn" class="btn">クイズを始める</button>
+            <button id="reset-storage-btn" class="btn btn-danger" style="display:none;">最初からリセット</button>
+        </div>
+    </div>
+
+    <!-- クイズ画面 -->
+    <div id="quiz-screen" class="screen">
+        <div style="display: flex; justify-content: space-between; margin-bottom: 12px; color: var(--text-muted); font-size: 0.9rem;">
+            <span>問題 <span id="current-q-num">1</span> / <span id="total-q-num">25</span></span>
+            <span>正解数: <span id="score-count">0</span></span>
+        </div>
+
+        <div id="question-text" class="question-box"></div>
+
+        <div id="options-container" class="options-container"></div>
+
+        <div id="explanation-box" class="explanation-box">
+            <div id="result-status" class="explanation-title"></div>
+            <div id="explanation-text" class="explanation-text"></div>
+        </div>
+
+        <div class="controls">
+            <button id="finish-btn" class="btn btn-secondary">中断して終了</button>
+            <button id="next-btn" class="btn" style="display: none;">次の問題へ</button>
+        </div>
+    </div>
+
+    <!-- 結果画面 -->
+    <div id="results-screen" class="screen result-card">
+        <h2>お疲れ様でした！</h2>
+        <div class="result-score" id="final-score">0 / 25</div>
+        <div class="result-details">
+            <p>解答時間: <span id="final-time">00:00</span></p>
+            <p id="completion-message"></p>
+        </div>
+        <div class="action-buttons">
+            <button id="retry-incorrect-btn" class="btn btn-secondary" style="display:none;">間違えた問題だけ再チャレンジ</button>
+            <button id="restart-btn" class="btn">スタート画面へ戻る</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// 問題データ (1$301C25問)
+const masterQuestions = [
+    {
+        id: 1,
+        question: "通信を行うために標準化された約束ごとのことを何と呼ぶか？",
+        options: ["プロトコル", "パケット", "ヘッダー", "セグメント"],
+        answer: 0,
+        explanation: "プロトコル（Protocol）は、ネットワーク上でデータ通信を行うための標準化された手順やルールの約束事です。"
+    },
+    {
+        id: 2,
+        question: "データを分割し、送信元や宛先のアドレス情報などのヘッダーをつけて送信される小さな単位を何と呼ぶか？",
+        options: ["フレーム", "パケット", "セグメント", "ビット"],
+        answer: 1,
+        explanation: "パケット（Packet）は、ネットワーク層などでデータを細切れにして送受信する際の小さなデータ単位です。"
+    },
+    {
+        id: 3,
+        question: "通信を行う前に論理的な通信路（コネクション）を確立し、信頼性を確保する通信方式はどれか？",
+        options: ["コネクションレス型", "コネクション型", "パケット交換型", "回線切断型"],
+        answer: 1,
+        explanation: "コネクション型通信（例: TCP）は、事前に送信相手と通信路を確立（3ウェイ・ハンドシェイクなど）してからデータを送信し、高い信頼性を確保します。"
+    },
+    {
+        id: 4,
+        question: "事前の通信路確立を行わず、信頼性よりもリアルタイム性や高速性が要求される通信に用いられる方式はどれか？",
+        options: ["コネクション型", "コネクションレス型", "蓄積型", "ハンドシェイク型"],
+        answer: 1,
+        explanation: "コネクションレス型通信（例: UDP）は、確認応答なしでデータを送信するため、高速で遅延が少ない通信が可能です。"
+    },
+    {
+        id: 5,
+        question: "通信プロトコルを機能ごとに7つの階層に分割した国際標準のモデルは何か？",
+        options: ["TCP/IPモデル", "OSI基本参照モデル", "IEEE 802モデル", " do-DODモデル"],
+        answer: 1,
+        explanation: "OSI基本参照モデル（Open Systems Interconnection）は、異機種間通信のためにISOにより策定された7階層の標準モデルです。"
+    },
+    {
+        id: 6,
+        question: "OSI基本参照モデルの第4層にあたり、エンドツーエンドの通信の信頼性を確保する役割を持つ層はどこか？",
+        options: ["ネットワーク層", "トランスポート層", "データリンク層", "セッション層"],
+        answer: 1,
+        explanation: "トランスポート層（第4層）は、エラー検出や再送制御を行い、信頼性の高いエンドツーエンド通信を提供します。"
+    },
+    {
+        id: 7,
+        question: "OSI基本参照モデルの第3層にあたり、始点と終点間の経路制御（ルーティング）を行う層はどこか？",
+        options: ["物理層", "データリンク層", "ネットワーク層", "トランスポート層"],
+        answer: 2,
+        explanation: "ネットワーク層（第3層）は、IPアドレス等を用いてネットワーク間の適切なパケット転送経路を決定（ルーティング）します。"
+    },
+    {
+        id: 8,
+        question: "OSI基本参照モデルの第2層にあたり、同一ネットワーク内で隣接する機器間の通信を担う層はどこか？",
+        options: ["物理層", "データリンク層", "ネットワーク層", "アプリケーション層"],
+        answer: 1,
+        explanation: "データリンク層（第2層）は、MACアドレスを利用して直接接続された同一ネットワーク内の機器間通信を行出します。"
+    },
+    {
+        id: 9,
+        question: "OSI基本参照モデルの第1層（最下層）にあたり、電気信号や光信号、物理媒体の規格を扱う層はどこか？",
+        options: ["物理層", "データリンク層", "トランスポート層", "プレゼンテーション層"],
+        answer: 0,
+        explanation: "物理層（第1層）は、コネクタの形状や電圧レベル、ケーブルの規格などの物理的な仕様を定義します。"
+    },
+    {
+        id: 10,
+        question: "インターネットで標準的に使われている、主要な4階層（または5層）のプロトコル群の総称は何か？",
+        options: ["OSIプロトコル", "TCP/IPプロトコル群", "Ethernetプロトコル", "HTTPプロトコル"],
+        answer: 1,
+        explanation: "TCP/IPプロトコル群は、インターネットの標準プロトコル体系で、TCPやIPをはじめとする多数のプロトコルから構成されます。"
+    },
+    {
+        id: 11,
+        question: "始点と終点（最終的な送信元と送信先）間の通信を示し、主にネットワーク層が制御を担う通信概念は何か？",
+        options: ["リンクバイリンク", "エンドツーエンド", "ポイントツーポイント", "ピアツーピア"],
+        answer: 1,
+        explanation: "エンドツーエンド（End-to-End）は、途中のルーター等を介して最終目的地（エンド）までデータを到達させる通信概念です。"
+    },
+    {
+        id: 12,
+        question: "隣接する機器間の通信を示し、主にデータリンク層が制御を担う通信概念は何か？",
+        options: ["エンドツーエンド", "リンクバイリンク", "ホストツーホスト", "クライアントサーバー"],
+        answer: 1,
+        explanation: "リンクバイリンク（Link-by-Link）は、隣り合うノード（機器）間で順次フレームを受け渡しながら目的地までデータを進める概念です。"
+    },
+    {
+        id: 13,
+        question: "ネットワーク層のIPアドレスに基づいて、パケットの最適な転送先（経路）を決めて中継する装置は何か？",
+        options: ["リピーター", "スイッチングハブ", "ルーター", "ブリッジ"],
+        answer: 2,
+        explanation: "ルーター（Router）は、L3（ネットワーク層）で動作し、IPアドレスを基に異なるネットワーク間を中継します。"
+    },
+    {
+        id: 14,
+        question: "データリンク層で動作し、MACアドレスを学習して適切なポートへフレームを転送する装置は何か？",
+        options: ["リピーターハブ", "スイッチングハブ（L2スイッチ）", "ルーター", "ゲートウェイ"],
+        answer: 1,
+        explanation: "スイッチングハブはデータリンク層（L2）で動作し、受信したフレームの宛先MACアドレスを見て該当ポートにのみ転送します。"
+    },
+    {
+        id: 15,
+        question: "スイッチングハブが受信したフレームの送信元MACアドレスと受信ポート番号の組みを記憶する機能を何と呼ぶか？",
+        options: ["アドレス学習機能", "フィルタリング機能", "ルーティング機能", "エイリアシング機能"],
+        answer: 0,
+        explanation: "アドレス学習（Address Learning）により、スイッチはどのポートにどのMACアドレスの機器がつながっているかをテーブルに保持します。"
+    },
+    {
+        id: 16,
+        question: "スイッチングハブがMACアドレステーブルを元に、不要なポートへのフレーム転送を抑制・遮断する機能を何と呼ぶか？",
+        options: ["アドレス学習機能", "フィルタリング機能", "スポーフィング機能", "ポリシング機能"],
+        answer: 1,
+        explanation: "フィルタリング機能（Filtering）により、宛先以外のポートに無駄なデータが流れるのを防ぎ、帯域を有効利用します。"
+    },
+    {
+        id: 17,
+        question: "物理層で動作し、衰退した電気信号を増幅・復元して通信距離を伸ばすための中継装置は何か？",
+        options: ["リピーター", "ブリッジ", "ルーター", "ゲートウェイ"],
+        answer: 0,
+        explanation: "リピーター（Repeater）は、物理層（L1）で電気信号を波形整形・増幅して波形の乱れを補正する装置です。"
+    },
+    {
+        id: 18,
+        question: "初期のLANなどで使われていた、データリンク層で動作しMACアドレスを元にフレームを中継する2ポートの装置は何か？",
+        options: ["リピーター", "ブリッジ", "ルーター", "プロキシ"],
+        answer: 1,
+        explanation: "ブリッジ（Bridge）はL2で動作し、2つのセグメント間を接続してMACアドレスに基づく中継判断を行っていました。"
+    },
+    {
+        id: 19,
+        question: "トランスポート層以上の異なるプロトコル体系を持つネットワーク同士を接続・相互変換するための装置の総称は何か？",
+        options: ["ルーター", "スイッチ", "ゲートウェイ", "ブリッジ"],
+        answer: 2,
+        explanation: "ゲートウェイ（Gateway）は、高位層（L4～L7）で異なるプロトコルやデータ形式を相互に変換して通信を可能にします。"
+    },
+    {
+        id: 20,
+        question: "サーバーの台数を増やしてシステム全体の処理能力を拡張（横に並列展開）する方法を何と呼ぶか？",
+        options: ["スケールアップ", "スケールダウン", "スケールアウト", "スケールイン"],
+        answer: 2,
+        explanation: "スケールアウト（Scale-out）は、サーバーの台数を増やす（クラスタ化する）ことでシステム性能を上げる拡張手法です。"
+    },
+    {
+        id: 21,
+        question: "サーバーの台数を減らし、不要なリソースを削減・統合する対応を何と呼ぶか？",
+        options: ["スケールアウト", "スケールイン", "スケールアップ", "スケールダウン"],
+        answer: 1,
+        explanation: "スケールイン（Scale-in）は、負荷の減少に合わせてサーバーの台数を削減し、運用コストを抑える手法です。"
+    },
+    {
+        id: 22,
+        question: "サーバー単体のCPUやメモリ、ストレージなどを強化して処理性能を高める方法を何と呼ぶか？",
+        options: ["スケールアウト", "スケールイン", "スケールアップ", "スケールダウン"],
+        answer: 2,
+        explanation: "スケールアップ（Scale-up）は、単一のサーバー自体のスペック（CPU/メモリ等）を高性能なものに増強する手法です。"
+    },
+    {
+        id: 23,
+        question: "不要になったサーバーのスペック（CPUやメモリ割り当て等）を下げて過剰なリソースを抑える方法を何と呼ぶか？",
+        options: ["スケールアウト", "スケールイン", "スケールアップ", "スケールダウン"],
+        answer: 3,
+        explanation: "スケールダウン（Scale-down）は、単一サーバーのCPUやメモリの割当スペックを下げて最適化する手法です。"
+    },
+    {
+        id: 24,
+        question: "システムが継続して支障なく使用できる度合いを示す指標で、信頼性評価基準「RASIS」の「A」に当たる要素は何か？",
+        options: ["信頼性 (Reliability)", "可用性 (Availability)", "保守性 (Serviceability)", "安全性 (Security)"],
+        answer: 1,
+        explanation: "可用性（Availability）は、システムが使いたい時にいつでも稼働している度合い（稼働率）を示します。"
+    },
+    {
+        id: 25,
+        question: "サーバーやネットワーク機器を集約し、24時間365日の連続運用や温湿度管理・堅牢なセキュリティが確保された施設は何か？",
+        options: ["データセンター", "IX (インターネットエクスチェンジ)", "POP", "クラウドストレージ"],
+        answer: 0,
+        explanation: "データセンター（Data Center）は、ITインフラ設備を安定運用するための専用施設です。"
+    },
+{
+        id: 26,
+        question: "入力電力（商用電源）が途絶えても、一定時間電力を供給し続ける電源装置は何か？",
+        options: ["UPS（無停電電源装置）", "PDU（電力分配ユニット）", "PoE", "AVR（自動電圧調整器）"],
+        answer: 0,
+        explanation: "UPS（Uninterruptible Power Supply：無停電電源装置）は、停電や瞬時電圧低下が発生した際に、バッテリーから一定時間電力を供給して機器の安全なシャットダウンなどを可能にする装置です。"
+    },
+    {
+        id: 27,
+        question: "物理的な装置や施設に対し、リソースを抽象化してサービスを論理的に提供するための技術は何か？",
+        options: ["仮想化", "コンテナ化", "マルチテナンシー", "クラスタリング"],
+        answer: 0,
+        explanation: "仮想化（Virtualization）は、1台の物理サーバーやストレージ、ネットワークなどのリソースを論理的に分割・統合して効率的に利用する技術です。"
+    },
+    {
+        id: 28,
+        question: "LANの主流規格で、データリンク層と物理層の仕様を定めている標準規格は何か？",
+        options: ["イーサネット（Ethernet）", "Wi-Fi", "Bluetooth", "PPP"],
+        answer: 0,
+        explanation: "イーサネット（Ethernet）は、IEEE 802.3などで標準化されている有線LAN技術の主流規格で、物理層とデータリンク層の仕様を定めています。"
+    },
+    {
+        id: 29,
+        question: "データリンク層（特にイーサネット）で処理されるデータ送受信の基本的な単位を何と呼ぶか？",
+        options: ["イーサネットフレーム", "パケット", "セグメント", "ビットストリーム"],
+        answer: 0,
+        explanation: "データリンク層で扱われるデータの送受信単位は「フレーム（Frame）」または「イーサネットフレーム」と呼ばれます。"
+    },
+    {
+        id: 30,
+        question: "データリンク層でネットワーク機器（NIC）を識別するために使用される48ビットのアドレスは何か？",
+        options: ["MACアドレス", "IPアドレス", "ポート番号", "ホスト名"],
+        answer: 0,
+        explanation: "MACアドレス（Media Access Control address）は、ネットワークインターフェースに物理的に割り当てられた48ビットの識別子（ハードウェアアドレス）です。"
+    },
+    {
+        id: 31,
+        question: "すべてのビットが1（FF:FF:FF:FF:FF:FF）のMACアドレスで、同一ネットワーク内の全ホストにフレームを同時送信するためのアドレスは何か？",
+        options: ["ブロードキャストアドレス", "マルチキャストアドレス", "ユニキャストアドレス", "ループバックアドレス"],
+        answer: 0,
+        explanation: "ブロードキャストアドレス（Broadcast Address）は、同一ネットワーク上のすべての機器にデータを一斉送信するための特別なアドレスです。"
+    },
+    {
+        id: 32,
+        question: "イーサネットにおいて、複数の機器が同時にデータを送信した際に信号の衝突（コリジョン）が発生する可能性のある範囲を示す概念は何か？",
+        options: ["コリジョンドメイン", "ブロードキャストドメイン", "サブネット", "VLAN"],
+        answer: 0,
+        explanation: "コリジョンドメイン（Collision Domain）は、データ送信の衝突が届く・影響する物理的な範囲です。スイッチングハブを使用するとポートごとに分離されます。"
+    },
+    {
+        id: 33,
+        question: "かつて有線LANで用いられていた、パケットの衝突（コリジョン）を検出し、ランダムな時間待機して再送を制御するアクセス制御方式は何か？",
+        options: ["CSMA/CD方式", "CSMA/CA方式", "トークンリング方式", "TDMA方式"],
+        answer: 0,
+        explanation: "CSMA/CD（Carrier Sense Multiple Access with Collision Detection）は、通信媒体の空きを確認して送信し、衝突が起きた場合は検知して再送する有線LANのアクセス制御方式です。"
+    },
+    {
+        id: 34,
+        question: "IEEE 802.15で規格化された、Bluetooth、BLE、Zigbeeなどを含む近距離無線通信技術の総称は何か？",
+        options: ["近距離無線通信（WPAN）", "WLAN", "LPWA", "NFC"],
+        answer: 0,
+        explanation: "IEEE 802.15規格群は、BluetoothやBLE、Zigbeeなどの個人の身の回りや近距離で使用される無線パーソナルエリアネットワーク（WPAN）の仕様を定めています。"
+    },
+    {
+        id: 35,
+        question: "認証や接続管理を行うプロトコルで、かつてWAN（電話回線等）で使われ、現在もPPPoEなどで利用されているものは何か？",
+        options: ["PPP", "HDLC", "SLIP", "L2TP"],
+        answer: 0,
+        explanation: "PPP（Point-to-Point Protocol）は、1対1の通信を行うためのデータリンク層プロトコルで、認証機能（PAP/CHAP）やIPアドレスの自動割り当て機能を備えています。"
+    },
+    {
+        id: 36,
+        question: "物理的なケーブルやスイッチ接続の形態に依存せず、ネットワーク機器を論理的なグループに分割する技術は何か？",
+        options: ["VLAN（仮想LAN）", "VPN", "SDN", "NAT"],
+        answer: 0,
+        explanation: "VLAN（Virtual LAN）は、スイッチの内部などで物理的な接続とは無関係に論理的なLANグループを構築し、ブロードキャストドメインを分割する技術です。"
+    },
+    {
+        id: 37,
+        question: "複数のVLANのフレーム（VLANタグ付きフレーム）を1つの物理ポート・リンクにまとめて流すためのスイッチ間の接続方式は何か？",
+        options: ["トランク接続（トランクポート）", "アクセス接続", "スタック接続", "ミラーポート"],
+        answer: 0,
+        explanation: "トランク接続（Trunk Link）は、IEEE 802.1QなどのVLANタグを付与することで、複数のVLANトラフィックを1本のケーブル（ポート）で共有して転送する接続方式です。"
+    },
+    {
+        id: 38,
+        question: "通信を行う間、送受信者間で1本の通信回路を独占的に接続・占有して通信を行う方式は何か？",
+        options: ["回線交換方式", "パケット交換方式", "蓄積交換方式", "セルリレー方式"],
+        answer: 0,
+        explanation: "回線交換方式（Circuit Switching）は、通信開始前に送信元と宛先の間に専用の通信路を確立し、占有して通信を行う方式（例: 従来の固定電話）です。"
+    },
+    {
+        id: 39,
+        question: "複数のユーザーで通信回線を共有し、データを「パケット」という小さな単位に分割して送受信する方式（別名：パケット交換方式）は何か？",
+        options: ["蓄積交換方式", "回線交換方式", "タイムシェアリング方式", "回線占有方式"],
+        answer: 0,
+        explanation: "蓄積交換方式（蓄積プログラム方式/パケット交換方式）は、途中の交換機やルーターにパケットを一時蓄積しながら宛先へ転送する、現代のインターネットの標準方式です。"
+    },
+    {
+        id: 40,
+        question: "通信事業者の網（WAN）を介して、離れた拠点間を同一のLAN（イーサネットフレームのまま）のように接続できるサービスは何か？",
+        options: ["広域イーサネット", "IP-VPN", "専用線サービス", "SD-WAN"],
+        answer: 0,
+        explanation: "広域イーサネット（Wide Area Ethernet）は、L2レベルで拠点間を接続し、イーサネットフレームをそのままカプセル化して長距離転送する電気通信事業者のサービスです。"
+    },
+    {
+        id: 41,
+        question: "32ビット（4バイト）で構成され、ネットワーク部とホスト部に分割して利用されるIPアドレスのバージョンは何か？",
+        options: ["IPv4", "IPv6", "IPv5", "IPX"],
+        answer: 0,
+        explanation: "IPv4（Internet Protocol version 4）は、32ビットの整数値でアドレスを表現し、約43億個のアドレスを識別できます。"
+    },
+    {
+        id: 42,
+        question: "128ビット（16バイト）で構成され、IPv4アドレスの枯渇問題を解決するために導入されたIPアドレスのバージョンは何か？",
+        options: ["IPv6", "IPv4", "IPv8", "MACアドレス"],
+        answer: 0,
+        explanation: "IPv6（Internet Protocol version 6）は、128ビットに拡張されたアドレス空間を持ち、事実上無制限のアドレス数（約3.4×10^38個）を提供します。"
+    },
+    {
+        id: 43,
+        question: "IPアドレスの中で、所属する組織やネットワーク自体を識別・区別するために使われる部分を何と呼ぶか？",
+        options: ["ネットワーク部", "ホスト部", "サブネットマスク", "プレフィックス"],
+        answer: 0,
+        explanation: "IPアドレスは「ネットワーク部（どのネットワークか）」と「ホスト部（その中のどの端末か）」の2つで構成されています。"
+    },
+    {
+        id: 44,
+        question: "IPアドレスの中で、同一ネットワーク内の個々の端末（ホスト）を識別・区別するために使われる部分を何と呼ぶか？",
+        options: ["ホスト部", "ネットワーク部", "ドメイン部", "ポート部"],
+        answer: 0,
+        explanation: "ホスト部は、特定ネットワーク内に存在する個々のコンピュータやルーターのインターフェースを一意に識別します。"
+    },
+    {
+        id: 45,
+        question: "IPアドレスにおいて、どこまでがネットワーク部でどこからがホスト部かの境界（長さ）を定めるために用いる32ビットの値は何か？",
+        options: ["サブネットマスク", "デフォルトゲートウェイ", "MACアドレス", "DNSサーバー"],
+        answer: 0,
+        explanation: "サブネットマスク（Subnet Mask）は、ネットワーク部のビットを1、ホスト部のビットを0とした32ビットの値（例: 255.255.255.0）です。"
+    },
+    {
+        id: 46,
+        question: "1つの大きなネットワークを、サブネットマスクを用いて論理的にさらに細かく分割したネットワークの単位を何と呼ぶか？",
+        options: ["サブネット", "ドメイン", "VLAN", "クラスタ"],
+        answer: 0,
+        explanation: "サブネット（Subnet）は、大きなIPネットワークを管理やセキュリティ、トラフィック軽減の目的で細かく分割した内部ネットワークです。"
+    },
+    {
+        id: 47,
+        question: "クラスA/B/Cのような固定概念に囚われず、任意の長さのサブネットマスクを指定して効率的にアドレスを割り当てる手法は何か？",
+        options: ["CIDR（サイダー）", "VLSM", "DHCP", "NAT"],
+        answer: 0,
+        explanation: "CIDR（Classless Inter-Domain Routing）は、クラス概念を排除し、192.168.1.0/24のようにスラッシュ表記（プレフィックス長）でフレキシブルに割り当てる方式です。"
+    },
+    {
+        id: 48,
+        question: "特定の1台のホスト（単一の送信先）に対して1対1でパケットを送信するための通信方式・アドレスは何か？",
+        options: ["ユニキャスト（Unicast）", "マルチキャスト（Multicast）", "ブロードキャスト（Broadcast）", "エニーキャスト（Anycast）"],
+        answer: 0,
+        explanation: "ユニキャスト（Unicast）は、1つの送信元から特定の1つの宛先へデータを個別に届ける、最も一般的な通信方式です。"
+    },
+    {
+        id: 49,
+        question: "特定のグループに所属する複数のホストに対して、一度にパケットを送信するための通信方式・アドレスは何か？",
+        options: ["マルチキャスト（Multicast）", "ユニキャスト（Unicast）", "ブロードキャスト（Broadcast）", "エニーキャスト（Anycast）"],
+        answer: 0,
+        explanation: "マルチキャスト（Multicast）は、動画配信やルーティング情報の更新など、指定された複数端末のグループ宛に一括送信する方式です。"
+    },
+    {
+        id: 50,
+        question: "社内LANなどの限定された組織内だけで使用され、インターネット上では直接ルーティング（通信）されないIPv4アドレスは何か？",
+        options: ["プライベートIPアドレス", "グローバルIPアドレス", "ループバックアドレス", "リンクローカルアドレス"],
+        answer: 0,
+        explanation: "プライベートIPアドレス（Private IP Address）は、RFC 1918で定められた組織内ローカル専用のIPアドレス空間です。"
+    },
+{
+        id: 51,
+        question: "グローバルIPアドレスとプライベートIPアドレスを1対1で相互に変換する技術は何か？",
+        options: ["NAT", "NAPT（IPマスカレード）", "DHCP", "DNS"],
+        answer: 0,
+        explanation: "NAT（Network Address Translation）は、プライベートIPアドレスとグローバルIPアドレスを1対1で変換する技術です。"
+    },
+    {
+        id: 52,
+        question: "IPアドレスに加えてポート番号も識別子として利用し、1つのグローバルIPアドレスを複数の機器で共有可能にする技術は何か？",
+        options: ["NAPT（IPマスカレード）", "NAT", "Proxy", "VLAN"],
+        answer: 0,
+        explanation: "NAPT（Network Address Port Translation：IPマスカレード）は、IPアドレスとポート番号を組み合わせることで1つのグローバルIPアドレスを複数端末で共有できるようにする技術です。"
+    },
+    {
+        id: 53,
+        question: "ネットワーク上の端末に、IPアドレスやサブネットマスクなどのネットワーク設定情報を自動的に割り当てるプロトコルは何か？",
+        options: ["DHCP", "DNS", "SNMP", "ARP"],
+        answer: 0,
+        explanation: "DHCP（Dynamic Host Configuration Protocol）は、クライアントPCなどにIPアドレスやデフォルトゲートウェイ等の情報を自動割り当てするプロトコルです。"
+    },
+    {
+        id: 54,
+        question: "IPアドレスから、それに対応する物理的なMACアドレスを求める（解決する）ためのプロトコルは何か？",
+        options: ["ARP", "RARP", "NDP", "ICMP"],
+        answer: 0,
+        explanation: "ARP（Address Resolution Protocol）は、通信相手のIPアドレスからMACアドレスを取得・解決するためのプロトコルです。"
+    },
+    {
+        id: 55,
+        question: "IPプロトコルのエラー通知や、ping等のネットワーク診断メッセージの送信に用いられるプロトコルは何か？",
+        options: ["ICMP", "IGMP", "SNMP", "SMTP"],
+        answer: 0,
+        explanation: "ICMP（Internet Control Message Protocol）は、IP通信のトラブルシューティングやエラー通知、到達確認（pingやtraceroute）に利用されるプロトコルです。"
+    },
+    {
+        id: 56,
+        question: "ネットワーク機器（ルーターやスイッチ等）の稼働状態や障害情報、トラフィック情報などを監視・制御するためのプロトコルは何か？",
+        options: ["SNMP", "Syslog", "NTP", "SSH"],
+        answer: 0,
+        explanation: "SNMP（Simple Network Management Protocol）は、マネージャーとエージェント間で機器情報（MIB）をやり取りし、ネットワーク機器を遠隔監視・管理するプロトコルです。"
+    },
+    {
+        id: 57,
+        question: "ネットワークに接続された機器同士の時刻を正確に同期させるためのプロトコルは何か？",
+        options: ["NTP", "PTP", "SNMP", "DNS"],
+        answer: 0,
+        explanation: "NTP（Network Time Protocol）は、ネットワーク上の階層構造（Stratum）を持つサーバー群から時刻情報を取得し、システム時刻を正確に同期するプロトコルです。"
+    },
+    {
+        id: 58,
+        question: "ネットワーク層（L3）において、パケットを最適な経路を選択して目的地まで転送する処理を何と呼ぶか？",
+        options: ["ルーティング（経路制御）", "スイッチング", "フィルタリング", "フォワーディング"],
+        answer: 0,
+        explanation: "ルーティング（Routing）は、宛先IPアドレスに基づき、最適な通信経路（ルート）を選択してパケットを次の中継機器へ転送する仕組みです。"
+    },
+    {
+        id: 59,
+        question: "ネットワーク管理者が手動で固定の転送経路（ルート）をルーターに設定するルーティング方式は何か？",
+        options: ["スタティックルーティング", "ダイナミックルーティング", "デフォルトルーティング", "ポリシーベースルーティング"],
+        answer: 0,
+        explanation: "スタティックルーティング（静的ルーティング）は、管理者が手動でルーティングテーブルを設定する方式で、設定変更や障害回避の手間はあるもののCPU負荷が低いメリットがあります。"
+    },
+    {
+        id: 60,
+        question: "ルーター同士が情報を交換し合い、自動的に最適な経路情報を生成・更新・切替を行うルーティング方式は何か？",
+        options: ["ダイナミックルーティング", "スタティックルーティング", "ソーストラフィックルーティング", "固定ルーティング"],
+        answer: 0,
+        explanation: "ダイナミックルーティング（動的ルーティング）は、ルーティングプロトコルを用いてルーター同士が経路情報を自動交換し、障害発生時にも迂回路を自律的に選択する方式です。"
+    },
+    {
+        id: 61,
+        question: "ルーティングテーブル内に個別の宛先経路が見つからない場合、すべてのパケットを一括して転送する最終選択先のルートは何か？",
+        options: ["デフォルトルート", "ホストルート", "サマリルート", "ロンゲストマッチルート"],
+        answer: 0,
+        explanation: "デフォルトルート（0.0.0.0/0）は、明示的な経路情報がないすべての通信を特定のゲートウェイ（インターネット等）へ転送するための万能経路です。"
+    },
+    {
+        id: 62,
+        question: "同一の自律システム（AS）内部で用いられるIGPの代表例で、ルーターの通過数（ホップ数）を指標とする距離ベクトル型プロトコルは何か？",
+        options: ["RIP", "OSPF", "BGP", "EIGRP"],
+        answer: 0,
+        explanation: "RIP（Routing Information Protocol）は、目的地までのホップ数（最大15）を基準にして経路を決定するシンプルなディスタンスベクター型のIGPプロトコルです。"
+    },
+    {
+        id: 63,
+        question: "IGPの代表例で、ネットワークの接続状況（リンク状態）を把握してダイクストラ法により最短経路を計算するプロトコルは何か？",
+        options: ["OSPF", "RIP", "BGP", "ISIS"],
+        answer: 0,
+        explanation: "OSPF（Open Shortest Path First）は、リンクステート型の標準IGPで、ネットワークの帯域幅（コスト）を考慮して大規模環境でも効率的に最短経路を計算できます。"
+    },
+    {
+        id: 64,
+        question: "インターネット上の異なる組織・事業者（AS間）を結ぶ、EGPに分類される最も代表的なパスベクター型ルーティングプロトコルは何か？",
+        options: ["BGP", "OSPF", "RIP", "EIGRP"],
+        answer: 0,
+        explanation: "BGP（Border Gateway Protocol）は、プロバイダや大規模組織といったAS（Autonomous System）同士を接続し、インターネットの骨幹経路を制御するEGPプロトコルです。"
+    },
+    {
+        id: 65,
+        question: "同一の宛先に対して複数の経路が存在するとき、通信負荷を分散させる仕組みを何と呼ぶか？",
+        options: ["ロードバランシング（負荷分散）", "リンクアグリゲーション", "マルチホーム", "フェイルオーバー"],
+        answer: 0,
+        explanation: "ECMP（Equal-Cost Multi-Path）等によるロードバランシングは、同じコストを持つ複数の経路にトラフィックを分散させ、帯域利用効率の向上や冗長化を図る仕組みです。"
+    },
+    {
+        id: 66,
+        question: "OSI参照モデルのトランスポート層（L4）で動作し、信頼性の高いコネクション型のデータ通信を提供するプロトコルは何か？",
+        options: ["TCP", "UDP", "IP", "SCTP"],
+        answer: 0,
+        explanation: "TCP（Transmission Control Protocol）は、3ウェイハンドシェイクや順序制御、再送制御などを行い、データ到達の信頼性を保証するプロトコルです。"
+    },
+    {
+        id: 67,
+        question: "トランスポート層で動作し、事前確立なしに低遅延でデータを送信するコネクションレス型のプロトコルは何か？",
+        options: ["UDP", "TCP", "ICMP", "QUIC"],
+        answer: 0,
+        explanation: "UDP（User Datagram Protocol）は、信頼性確認（応答確認や再送）を排して通信の高速性とリアルタイム性を重視したプロトコル（動画ストリーミングやDNS等で利用）です。"
+    },
+    {
+        id: 68,
+        question: "トランスポート層において、同一ホスト上のどのアプリケーション・サービスへデータを届けるかを識別するための16ビットの識別子は何か？",
+        options: ["ポート番号", "IPアドレス", "MACアドレス", "プロセスID"],
+        answer: 0,
+        explanation: "ポート番号（Port Number）は、0?65535の範囲で特定のアプリケーションやプロセス（HTTP, SSHなど）を識別するために用いられます。"
+    },
+    {
+        id: 69,
+        question: "TCP接続を確立する際に行われる、SYNとACKフラグを用いた3段階の通信手順を何と呼ぶか？",
+        options: ["3ウェイハンドシェイク", "4ウェイハンドシェイク", "SSL/TLSハンドシェイク", "コネクション確立フェーズ"],
+        answer: 0,
+        explanation: "3ウェイハンドシェイク（Three-way handshake）は、SYN → SYN-ACK → ACK の順番でパケットを交わし、双方の通信準備とシーケンス番号を認識・確立する手法です。"
+    },
+    {
+         disease: 70,
+        question: "人間の読みやすい「ドメイン名」と数値の「IPアドレス」を相互に変換（名前解決）する仕組みは何か？",
+        options: ["DNS", "DHCP", "mDNS", "WINS"],
+        answer: 0,
+        explanation: "DNS（Domain Name System）は、インターネット上のドメイン名（例: example.com）とIPアドレス（例: 192.0.2.1）を結びつける分散型データベースシステムです。"
+    },
+    {
+        id: 71,
+        question: "WebブラウザとWebサーバー間でハイパーテキスト（HTML文書等）を送受信するための標準的なプロトコルは何か？",
+        options: ["HTTP", "HTTPS", "FTP", "WebSocket"],
+        answer: 0,
+        explanation: "HTTP（Hypertext Transfer Protocol）は、アプリケーション層で動作し、Webページのコンテンツ（画像、テキスト等）を取得・送信するための基本的プロトコルです。"
+    },
+    {
+        id: 72,
+        question: "HTTPの通信内容をTLS（SSL）で暗号化し、盗聴や改ざん、なりすましを防ぐ安全な通信プロトコルは何か？",
+        options: ["HTTPS", "SFTP", "SSH", "IPsec"],
+        answer: 0,
+        explanation: "HTTPS（HTTP Secure）は、HTTPの通信を暗号化プロトコル（TLS）の上で行うことでセキュリティを向上させた規格です。"
+    },
+    {
+        id: 73,
+        question: "クライアントがメールサーバーから電子メールを受信（ダウンロード）し、ローカルに保存して管理するためのプロトコルは何か？",
+        options: ["POP3", "IMAP", "SMTP", "MIME"],
+        answer: 0,
+        explanation: "POP3（Post Office Protocol version 3）は、メールサーバーからメールを端末に一括ダウンロードして管理する受信プロトコルです。"
+    },
+    {
+        id: 74,
+        question: "メールをサーバー上に残したまま管理し、複数の端末から未読・既読・フォルダ状態などを同期・閲覧できる受信プロトコルは何か？",
+        options: ["IMAP", "POP3", "SMTP", "WebMAIL"],
+        answer: 0,
+        explanation: "IMAP（Internet Message Access Protocol）は、メールの実体をサーバー側で集中管理し、PCやスマホなど複数環境からのアクセスに適した受信プロトコルです。"
+    },
+    {
+        id: 75,
+        question: "クライアントからメールサーバーへの送信、およびメールサーバー間でのメール転送に用いられるプロトコルは何か？",
+        options: ["SMTP", "POP3", "IMAP", "DNS"],
+        answer: 0,
+        explanation: "SMTP（Simple Mail Transfer Protocol）は、電子メールを宛先のメールサーバーまで送受信・転送するための標準的なプロトコルです。"
+    },
+{
+        id: 76,
+        question: "ネットワーク経由で安全にファイルを送受信（転送・管理）するための専用プロトコルは何か？",
+        options: ["FTP", "HTTP", "TFTP", "SMB"],
+        answer: 0,
+        explanation: "FTP（File Transfer Protocol）は、ネットワーク上のクライアントとサーバー間でファイルを転送・操作するためのプロトコルです。"
+    },
+    {
+        id: 77,
+        question: "ネットワーク上の別の機器（サーバーやルーター等）に暗号化された安全な通信でリモートログイン・操作するためのプロトコルは何か？",
+        options: ["SSH", "Telnet", "RDP", "VNC"],
+        answer: 0,
+        explanation: "SSH（Secure Shell）は、公開鍵暗号や共通鍵暗号を用いて通信経路全体を暗号化し、遠隔の機器を安全にシェル操作するためのプロトコルです。"
+    },
+    {
+        id: 78,
+        question: "ネットワーク機器のシステムログ（動作記録やエラーログ等）を一箇所（ログサーバー等）に集約して送信・管理するための標準プロトコルは何か？",
+        options: ["Syslog", "SNMP", "NetFlow", "EventLog"],
+        answer: 0,
+        explanation: "Syslogは、UNIX系OSや各種ネットワーク機器がイベントログメッセージを中央ログサーバーへIPネットワーク経由で送信するための標準フォーマット・プロトコルです。"
+    },
+    {
+        id: 79,
+        question: "パブリックネットワーク（インターネット）上に仮想的な専用回線を構築し、安全な通信環境を提供する技術は何か？",
+        options: ["VPN", "VLAN", "SDN", "NAT"],
+        answer: 0,
+        explanation: "VPN（Virtual Private Network）は、暗号化やカプセル化技術を用いて公衆網上に仮想の専用トンネルを形成し、拠点間やリモート接続を保護する技術です。"
+    },
+    {
+        id: 80,
+        question: "暗号化機能を持たないプロトコル（HTTPやFTP等）の通信を、TLS/SSLを用いて安全にトンネリング・暗号化する仕組みは何か？",
+        options: ["SSL/TLSトンネリング（暗号化）", "IPsec", "SSHトンネリング", "GRE"],
+        answer: 0,
+        explanation: "TLS/SSLトンネリングは、アプリケーション層の通信全体をTLSプロトコルでラップして暗号化・保護する仕組みです。"
+    },
+    {
+        id: 81,
+        question: "内部ネットワーク（LAN）と外部（インターネット）の境界に設置し、あらかじめ定めたルールに基づいて不正なトラフィックを遮断・通過させる仕組みは何か？",
+        options: ["ファイアウォール（FW）", "IDS", "IPS", "WAF"],
+        answer: 0,
+        explanation: "ファイアウォール（Firewall）は、IPアドレスやポート番号、通信の向きなどのルール（アクセス制御リスト）に従い、ネットワークトラフィックのアクセスを制限するセキュリティ装置です。"
+    },
+    {
+        id: 82,
+        question: "内部ネットワーク（LAN）と外部ネットワーク（インターネット）の間に置かれる、隔離された安全なネットワーク領域を何と呼ぶか？",
+        options: ["DMZ（非武装地帯）", "VLAN", "プライベートサブネット", "サテライト網"],
+        answer: 0,
+        explanation: "DMZ（Demilitarized Zone：非武装地帯）は、外部からアクセスされるWebサーバーやDNSサーバーなどを配置し、万一侵害されても社内LANに被害が及ばないよう分離する領域です。"
+    },
+    {
+        id: 83,
+        question: "あらかじめ設定されたセキュリティポリシーに基づいて、接続を許可されたWebサイトやサービスへのアクセスを代行・中継する装置は何か？",
+        options: ["プロキシサーバー（Proxy）", "ロードバランサー", "DNSサーバー", "DHCPサーバー"],
+        answer: 0,
+        explanation: "プロキシサーバー（Proxy）は、クライアントに代わってWebアクセスを代行し、キャッシュによる高速化、コンテンツフィルタリング、IPアドレスの隠蔽などを行います。"
+    },
+    {
+        id: 84,
+        question: "従来のファイアウォール（L3/L4）に加え、アプリ層の識別やIDS/IPS、アンチウイルス、Webフィルタリングなどを1台に統合したセキュリティ機器は何か？",
+        options: ["UTM（統合脅威管理）", "WAF", "NGFW", "SIEM"],
+        answer: 0,
+        explanation: "UTM（Unified Threat Management）は、複数の異なるセキュリティ機能を1台のハードウェアに集約し、集中管理と導入運用の容易化を実現する機器です。"
+    },
+    {
+        id: 85,
+        question: "ネットワーク上のトラフィックを監視・解析し、不正アクセスや攻撃の兆候を検知して管理者に「通知（アラート）」するシステムは何か？",
+        options: ["IDS（侵入検知システム）", "IPS（侵入防止システム）", "WAF", "EDR"],
+        answer: 0,
+        explanation: "IDS（Intrusion Detection System）は、シグネチャや異常検知アルゴリズムに基づいて攻撃を「検知・通知」することに特化したシステムです。"
+    },
+    {
+        id: 86,
+        question: "不正アクセスや攻撃の兆候を検知するだけでなく、該当する通信をリアルタイムに「遮断・防御」するシステムは何か？",
+        options: ["IPS（侵入防止システム）", "IDS（侵入検知システム）", "UTM", "ファイアウォール"],
+        answer: 0,
+        explanation: "IPS（Intrusion Prevention System）は、インライン（通信経路上）に配置され、脅威を検知すると即座にそのパケットをドロップ（遮断）して被害を防ぐシステムです。"
+    },
+    {
+        id: 87,
+        question: "Webアプリケーションへの攻撃（SQLインジェクションやクロスサイトスクリプティング等）に特化して通信を検査・防御するシステムは何か？",
+        options: ["WAF（Web Application Firewall）", "FW", "IPS", "UTM"],
+        answer: 0,
+        explanation: "WAF（Web Application Firewall）は、HTTP/HTTPS通信のペイロード（データ内容）を詳細に検査し、Webアプリ固有の脆弱性を狙った攻撃を防ぐ防御策です。"
+    },
+    {
+        id: 88,
+        question: "ネットワーク機器やサーバーなどの構成要素を二重化・多重化し、障害が発生してもサービスを継続できるように設計することを何と呼ぶか？",
+        options: ["冗長化（Redundancy）", "仮想化", "標準化", "最適化"],
+        answer: 0,
+        explanation: "冗長化（Redundancy）は、予備の機器や回線を用意しておくことで、単一障害点（SPOF）をなくし高利用率・高信頼性を確保する設計手法です。"
+    },
+    {
+        id: 89,
+        question: "複数の物理的なネットワーク回線を1本に束ね、帯域幅の拡張と耐障害性（冗長性）を同時に向上させる技術は何か？",
+        options: ["リンクアグリゲーション", "マルチホーム", "VLAN", "スタック"],
+        answer: 0,
+        explanation: "リンクアグリゲーション（IEEE 802.3ad / LACP等）は、複数の物理ポートを論理的に1本の高帯域リンクとして扱い、一部の線が切断されても通信を継続できる技術です。"
+    },
+    {
+        id: 90,
+        question: "L2スイッチネットワーク内で物理的なループ構造が存在しても、ブロードキャストストーム等のループ障害を防止・制御するプロトコルは何か？",
+        options: ["STP（スパニングツリープロトコル）", "VRRP", "LACP", "LLDP"],
+        answer: 0,
+        explanation: "STP（Spanning Tree Protocol）は、論理的に一部のポートをブロックしてループを回避し、障害発生時には自動的に迂回路を開通させるプロトコルです。"
+    },
+    {
+        id: 91,
+        question: "複数台のルーターで仮想的なデフォルトゲートウェイ（IP/MACアドレス）を共有し、冗長化を図る業界標準プロトコルは何か？",
+        options: ["VRRP", "HSRP", "GLBP", "STP"],
+        answer: 0,
+        explanation: "VRRP（Virtual Router Redundancy Protocol）は、マスタールーターに障害が起きた際、バックアップルーターへ即座に処理を引き継がせるファーストホップ冗長プロトコルです。"
+    },
+    {
+        id: 92,
+        question: "複数台のサーバーへアクセス（トラフィック）を分散して配置し、システム全体の処理能力向上と冗長化を実現する仕組み・装置は何か？",
+        options: ["ロードバランサー（負荷分散装置）", "プロキシサーバー", "ルーター", "スイッチ"],
+        answer: 0,
+        explanation: "ロードバランサー（Load Balancer）は、クライアントからのリクエストを複数のバックエンドサーバーに均等または最適なアルゴリズム（ラウンドロビン等）で割り振る装置です。"
+    },
+    {
+        id: 93,
+        question: "ソフトウェア（APIや制御ソフトウェア）を用いて、ネットワーク機器の設定や制御を動的かつ集中管理するアーキテクチャは何か？",
+        options: ["SDN（Software Defined Networking）", "NFV", "IaaS", "SaaS"],
+        answer: 0,
+        explanation: "SDN（Software Defined Networking）は、データ転送処理（データプレーン）と制御処理（コントロールプレーン）を分離し、プログラムによって柔軟にネットワークを集中制御する概念です。"
+    },
+    {
+        id: 94,
+        question: "データセンター内のサーバーや仮想マシン群を接続・収容するトップオブラックスイッチ等で構成されるネットワーク階層を何と呼ぶか？",
+        options: ["DCネットワーク（データセンターネットワーク）", "WAN", "MAN", "SAN"],
+        answer: 0,
+        explanation: "データセンターネットワークは、超低遅延・高帯域・高い冗長性が求められる、サーバー群やストレージを結ぶ内部基盤ネットワークです。"
+    },
+    {
+        id: 95,
+        question: "クラウドサービス事業者等が管理する広大なネットワーク・インフラ領域を一般に何と呼ぶか？",
+        options: ["クラウドネットワーク", "オンプレミスネットワーク", "ローカル網", "エッジ網"],
+        answer: 0,
+        explanation: "AWSやAzure、GCPなどのパブリッククラウド上で展開される、仮想プライベートクラウド（VPC）や各種ネットワークサービスで構成されるネットワーク環境です。"
+    },
+    {
+        id: 96,
+        question: "自社・自組織の敷地内にサーバーやネットワーク機器を物理的に所有・設置して自前で運用・管理する形態は何か？",
+        options: ["オンプレミス（On-premise）", "パブリッククラウド", "コロケーション", "ホスティング"],
+        answer: 0,
+        explanation: "オンプレミス（On-premise）は、自社のデータセンターやオフィス内に実機器を導入して自営運用する従来の構築形態です。"
+    },
+    {
+        id: 97,
+        question: "クラウド事業者が提供する仮想化されたネットワーク環境で、ユーザーが自由なサブネットやルーティングを定義できる領域は何か？",
+        options: ["VPC（Virtual Private Cloud）", "VLAN", "VPN", "VRF"],
+        answer: 0,
+        explanation: "VPC（Virtual Private Cloud）は、パブリッククラウド内に確保される論理的に孤立した仮想ネットワーク空間で、自社専用のサブネットやセキュリティを設定できます。"
+    },
+    {
+        id: 98,
+        question: "クラウド（VPC等）とオンプレミス拠点との間を、インターネットを介さず直接結ぶ「専用線接続サービス」は何か？",
+        options: ["ダイレクト接続（Direct Connect / ExpressRoute等）", "IPsec-VPN", "SSL-VPN", "広域イーサネット"],
+        answer: 0,
+        explanation: "クラウドダイレクト接続は、クラウドプロバイダと自社拠点を専用の物理回線で直接つなぐことで、高速かつ超低遅延でセキュリティの高い通信を実現するサービスです。"
+    },
+    {
+        id: 99,
+        question: "データセンター等で用いられる、レイヤー2（MAC）フレームをIP（UDP）パケットでカプセル化して長距離転送・拡張するオーバーレイ技術は何か？",
+        options: ["VXLAN", "NVGRE", "GENEVE", "STP"],
+        answer: 0,
+        explanation: "VXLAN（Virtual Extensible LAN）は、L4のUDP（ポート4789）を利用してL2フレームをカプセル化し、従来4,096個に制限されていたVLAN数（ID）を1,600万個以上に拡張する技術です。"
+    },
+    {
+        id: 100,
+        question: "物理的なアンテナ・電波やネットワークケーブル（UTP等）など、物理的な伝送媒体そのものを規定するOSI最下層（第1層）は何か？",
+        options: ["物理層（Physical Layer）", "データリンク層", "ネットワーク層", "トランスポート層"],
+        answer: 0,
+        explanation: "物理層（Layer 1）は、電気信号や光信号、電波の電圧レベル、コネクタ形状、ピン配置など、ビット列を物理信号に変換して伝送する仕様を定めています。"
+    }
+];
+
+// アプリケーション状態
+let currentQuestions = [];
+let currentIndex = 0;
+let score = 0;
+let timerInterval = null;
+let secondsElapsed = 0;
+let incorrectQuestions = [];
+
+// localStorageキー
+const STORAGE_KEY = 'network_quiz_state_1_25';
+
+// 要素取得
+const startScreen = document.getElementById('start-screen');
+const quizScreen = document.getElementById('quiz-screen');
+const resultsScreen = document.getElementById('results-screen');
+const startBtn = document.getElementById('start-btn');
+const resetStorageBtn = document.getElementById('reset-storage-btn');
+const resumeInfo = document.getElementById('resume-info');
+const remainingCountEl = document.getElementById('remaining-count');
+const timerEl = document.getElementById('timer');
+const currentQNumEl = document.getElementById('current-q-num');
+const totalQNumEl = document.getElementById('total-q-num');
+const scoreCountEl = document.getElementById('score-count');
+const questionTextEl = document.getElementById('question-text');
+const optionsContainerEl = document.getElementById('options-container');
+const explanationBoxEl = document.getElementById('explanation-box');
+const resultStatusEl = document.getElementById('result-status');
+const explanationTextEl = document.getElementById('explanation-text');
+const nextBtn = document.getElementById('next-btn');
+const finishBtn = document.getElementById('finish-btn');
+const finalScoreEl = document.getElementById('final-score');
+const finalTimeEl = document.getElementById('final-time');
+const completionMessageEl = document.getElementById('completion-message');
+const retryIncorrectBtn = document.getElementById('retry-incorrect-btn');
+const restartBtn = document.getElementById('restart-btn');
+
+// 初期化表示
+window.addEventListener('DOMContentLoaded', () => {
+    checkSavedState();
+});
+
+function checkSavedState() {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+        try {
+            const state = JSON.parse(saved);
+            if (state.currentQuestions && state.currentQuestions.length > 0) {
+                resumeInfo.style.display = 'block';
+                remainingCountEl.textContent = state.currentQuestions.length - state.currentIndex;
+                resetStorageBtn.style.display = 'inline-block';
+            }
+        } catch (e) {
+            localStorage.removeItem(STORAGE_KEY);
+        }
+    }
+}
+
+// 配列シャッフル関数
+function shuffleArray(array) {
+    const arr = [...array];
+    for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+}
+
+// 選択肢も一緒にシャッフルするデータ準備
+function prepareQuestions(questionsList) {
+    return shuffleArray(questionsList).map(q => {
+        const originalOptions = [...q.options];
+        const correctAnswerText = originalOptions[q.answer];
+        const shuffledOptions = shuffleArray(originalOptions);
+        const newAnswerIndex = shuffledOptions.indexOf(correctAnswerText);
+        return {
+            ...q,
+            options: shuffledOptions,
+            answer: newAnswerIndex
+        };
+    });
+}
+
+// スタートボタン
+startBtn.addEventListener('click', () => {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+        const state = JSON.parse(saved);
+        currentQuestions = state.currentQuestions;
+        currentIndex = state.currentIndex;
+        score = state.score;
+        secondsElapsed = state.secondsElapsed;
+        incorrectQuestions = state.incorrectQuestions || [];
+    } else {
+        currentQuestions = prepareQuestions(masterQuestions);
+        currentIndex = 0;
+        score = 0;
+        secondsElapsed = 0;
+        incorrectQuestions = [];
+    }
+    startQuiz();
+});
+
+// リセットボタン（LocalStorage削除）
+resetStorageBtn.addEventListener('click', () => {
+    if (confirm("これまでの進捗をリセットして最初から開始しますか？")) {
+        localStorage.removeItem(STORAGE_KEY);
+        resumeInfo.style.display = 'none';
+        resetStorageBtn.style.display = 'none';
+        currentQuestions = prepareQuestions(masterQuestions);
+        currentIndex = 0;
+        score = 0;
+        secondsElapsed = 0;
+        incorrectQuestions = [];
+        startQuiz();
+    }
+});
+
+function startQuiz() {
+    startScreen.classList.remove('active');
+    resultsScreen.classList.remove('active');
+    quizScreen.classList.add('active');
+
+    totalQNumEl.textContent = currentQuestions.length;
+    startTimer();
+    showQuestion();
+}
+
+function startTimer() {
+    clearInterval(timerInterval);
+    updateTimerDisplay();
+    timerInterval = setInterval(() => {
+        secondsElapsed++;
+        updateTimerDisplay();
+        saveState();
+    }, 1000);
+}
+
+function updateTimerDisplay() {
+    const mins = Math.floor(secondsElapsed / 60).toString().padStart(2, '0');
+    const secs = (secondsElapsed % 60).toString().padStart(2, '0');
+    timerEl.textContent = `${mins}:${secs}`;
+}
+
+function showQuestion() {
+    const q = currentQuestions[currentIndex];
+    currentQNumEl.textContent = currentIndex + 1;
+    scoreCountEl.textContent = score;
+    questionTextEl.textContent = q.question;
+
+    optionsContainerEl.innerHTML = '';
+    explanationBoxEl.classList.remove('active');
+    nextBtn.style.display = 'none';
+
+    q.options.forEach((opt, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'option-btn';
+        btn.textContent = `${idx + 1}. ${opt}`;
+        btn.addEventListener('click', () => selectAnswer(idx));
+        optionsContainerEl.appendChild(btn);
+    });
+}
+
+function selectAnswer(selectedIndex) {
+    const q = currentQuestions[currentIndex];
+    const buttons = optionsContainerEl.querySelectorAll('.option-btn');
+
+    // すべてのボタンを無効化
+    buttons.forEach((btn, idx) => {
+        btn.disabled = true;
+        if (idx === q.answer) {
+            btn.classList.add('correct');
+        }
+    });
+
+    if (selectedIndex === q.answer) {
+        score++;
+        scoreCountEl.textContent = score;
+        resultStatusEl.textContent = "$2B55 正解！";
+        resultStatusEl.style.color = "var(--correct-color)";
+    } else {
+        buttons[selectedIndex].classList.add('incorrect');
+        resultStatusEl.textContent = "$274C 不正解...";
+        resultStatusEl.style.color = "var(--incorrect-color)";
+        if (!incorrectQuestions.some(iq => iq.id === q.id)) {
+            incorrectQuestions.push(q);
+        }
+    }
+
+    explanationTextEl.textContent = q.explanation;
+    explanationBoxEl.classList.add('active');
+    nextBtn.style.display = 'block';
+
+    saveState();
+}
+
+nextBtn.addEventListener('click', () => {
+    currentIndex++;
+    if (currentIndex < currentQuestions.length) {
+        showQuestion();
+        saveState();
+    } else {
+        finishQuiz(true);
+    }
+});
+
+finishBtn.addEventListener('click', () => {
+    if (confirm("途中で終了しますか？現在の成績が保存されます。")) {
+        finishQuiz(false);
+    }
+});
+
+function finishQuiz(completedAll) {
+    clearInterval(timerInterval);
+    quizScreen.classList.remove('active');
+    resultsScreen.classList.add('active');
+
+    finalScoreEl.textContent = `${score} / ${currentQuestions.length}`;
+    finalTimeEl.textContent = timerEl.textContent;
+
+    if (completedAll) {
+        completionMessageEl.textContent = "全問の解答が完了しました！";
+        localStorage.removeItem(STORAGE_KEY); // 完了したら途中状態をクリア
+    } else {
+        completionMessageEl.textContent = "途中で終了しました。進捗は保存されています。";
+        saveState();
+    }
+
+    if (incorrectQuestions.length > 0) {
+        retryIncorrectBtn.style.display = 'inline-block';
+    } else {
+        retryIncorrectBtn.style.display = 'none';
+    }
+}
+
+retryIncorrectBtn.addEventListener('click', () => {
+    currentQuestions = prepareQuestions(incorrectQuestions);
+    currentIndex = 0;
+    score = 0;
+    incorrectQuestions = [];
+    startQuiz();
+});
+
+restartBtn.addEventListener('click', () => {
+    resultsScreen.classList.remove('active');
+    startScreen.classList.add('active');
+    checkSavedState();
+});
+
+function saveState() {
+    const state = {
+        currentQuestions: currentQuestions,
+        currentIndex: currentIndex,
+        score: score,
+        secondsElapsed: secondsElapsed,
+        incorrectQuestions: incorrectQuestions
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+</script>
+
+</body>
+</html>
